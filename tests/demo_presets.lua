@@ -36,6 +36,15 @@ local PH = {
     end
     return out, t + 3
   end,
+  -- melodia de lead en La menor (90 bpm) con notas que se pisan (glide en Legato) y una nota larga al final (vibrato)
+  melodia = function()
+    local m = {{0.0, 0.6, 76, 105}, {0.667, 0.4, 74, 90}, {1.0, 0.7, 72, 100}, {1.667, 0.4, 69, 88}, {2.0, 1.2, 72, 105},
+               {3.1, 0.9, 74, 95}, {4.0, 0.35, 76, 100}, {4.333, 0.35, 79, 110}, {4.667, 0.35, 76, 92}, {5.0, 1.0, 74, 100},
+               {5.9, 1.6, 72, 98}, {7.667, 0.3, 69, 90}, {8.0, 1.8, 69, 105}}
+    local out = {}
+    for _, n in ipairs(m) do out[#out + 1] = {n[1], n[1] + n[2], n[3], n[4]} end
+    return out, 12.8
+  end,
   -- arpegio en corcheas (90 bpm) que sube y baja sobre cada acorde
   arpegio = function()
     local out, t, e = {}, 0, 60 / 90 / 2

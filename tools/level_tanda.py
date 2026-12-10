@@ -10,8 +10,9 @@ def lufs(p):
     r=subprocess.run(["ffmpeg","-nostats","-i",str(p),"-af","ebur128","-f","null","-"],capture_output=True,text=True).stderr
     return float(re.findall(r"I:\s+(-?[\d.]+) LUFS",r)[-1])
 files=sorted(D.glob("*.wav")); ref={}
-for p in files:
-    if "REF" in p.stem: ref["Keys" if "Keys" in p.stem else "Pluck"]=lufs(p)
+for p in files:                       # REF por tipo (primera palabra del nombre: Keys, Pluck, Lead...); con varias, el promedio
+    if "REF" in p.stem: ref.setdefault(p.stem.split(" - ", 1)[1].split(" ")[0], []).append(lufs(p))
+ref={k: sum(v) / len(v) for k, v in ref.items()}
 print("referencias", ref)
 for p in files:
     nm=p.stem[3:]
