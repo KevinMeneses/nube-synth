@@ -1184,6 +1184,11 @@ function hint_for(id)
   id == 400 ? strcpy(#hint, "Osciloscopio: la onda que esta saliendo ahora.") :
   id == 401 ? strcpy(#hint, "Filtro: arrastra el punto (horizontal = corte, vertical = resonancia). La linea fina es el corte en vivo.") :
   id == 402 ? strcpy(#hint, "Envolventes: verde = volumen (Amp), amarilla = Env 2 (filtro, tono, FM), rosa = Env 3 (matriz).") :
+  (id == 404 || id == 405) ? strcpy(#hint, "Forma del LFO (dos ciclos); el punto es donde va ahora. Invertida si la cantidad es negativa.") :
+  id == 408 ? strcpy(#hint, "Chorus: como se mueve el retardo de cada linea (Juno: 2 en contrafase; Ensemble: 3 con vibrato).") :
+  id == 409 ? strcpy(#hint, "Delay: los ecos a tempo, arriba a la izquierda y abajo a la derecha (ping-pong), bajando con el feedback.") :
+  id == 406 ? strcpy(#hint, "Cola de la reverb: el golpe seco, el pre-delay y la caida de 60 dB (tamano). Linea fina = agudos (menos brillo, caen antes).") :
+  id == 407 ? strcpy(#hint, "Curva del EQ final: corte de graves, estante de 200 Hz y estante de 5 kHz juntos (+/- 15 dB).") :
   id == 403 ? strcpy(#hint, "Medidor de salida (L / R). Clic = reiniciar maximos.") :
   (id == 600 || id == 601) ? strcpy(#hint, "Cambia la octava del teclado en pantalla.") :
   id >= 500 && id < 600 ? strcpy(#hint, "Teclado: clic para tocar (mas abajo en la tecla = mas fuerte). Arrastra para glissando.") :
@@ -1437,6 +1442,128 @@ function sec(x, y, w, h, title, c) (
   acc(1); gfx_rect(x + 8 * SC, y + 8 * SC, 3 * SC, 11 * SC, 1);
   fnt(4); acc(1); text_l(title, x + 16 * SC, y + 6 * SC, 14 * SC);
 );
+// ---- pantallas chicas de las secciones (1.3): forma del LFO, cola de la reverb, curva del EQ final
+function disp_bg(x, y, w, h) ( gfx_set(0.095, 0.105, 0.135, 1); frect(x, y, w, h, 4 * SC); );
+// LFO: dos ciclos de la forma (invertida si la cantidad es negativa) y un punto en la fase y el valor actuales
+function lfo_disp(x, y, w, h, s, amt, ph, cur, id) local(i, n, t, pp, v, px, py, lx, ly, sg, al, cy, ah)
+(
+  disp_bg(x, y, w, h);
+  cy = y + h * 0.5; ah = h * 0.38; sg = amt < 0 ? -1 : 1; al = amt != 0 ? 1 : 0.35;
+  gfx_set(1, 1, 1, 0.06); gfx_line(x + 4 * SC, cy, x + w - 4 * SC, cy);
+  gfx_set(1, 1, 1, 0.05); gfx_line(x + w * 0.5, y + 4 * SC, x + w * 0.5, y + h - 4 * SC);
+  n = max(8, floor(w / (2 * SC))); i = 0;
+  loop(n + 1,
+    t = 2 * i / n; pp = t - floor(t); t >= 2 ? pp = 0.9999;
+    v = s == 4 ? ( pp = floor(t * 4) % 8; pp == 0 ? 0.6 : pp == 1 ? -0.3 : pp == 2 ? 0.9 : pp == 3 ? -0.8 : pp == 4 ? 0.1 : pp == 5 ? -0.55 : pp == 6 ? 0.4 : -0.1 )
+               : lfo_val(s, pp, 0);
+    px = x + 4 * SC + (w - 8 * SC) * i / n; py = cy - v * sg * ah;
+    acc(0.85 * al); i > 0 ? gfx_line(lx, ly, px, py, 1);
+    lx = px; ly = py; i += 1;
+  );
+  amt != 0 ? (
+    px = x + 4 * SC + (w - 8 * SC) * 0.5 * ph; py = cy - cur * sg * ah;
+    gfx_set(1, 1, 1, 0.9); gfx_circle(px, py, 3 * SC, 1, 1);
+  );
+  hit_add(x, y, w, h, id);
+);
+// reverb: seco en 0, pre-delay, caida de 60 dB en el tamano (RT60); linea fina = agudos (caen antes con menos brillo)
+function rev_disp(x, y, w, h, id) local(rtd, pre, tm, px, t, db, rhi, al, i, yb, lx, ly, py)
+(
+  disp_bg(x, y, w, h);
+  rtd = slider65; pre = slider103 / 1000; tm = max(0.5, (pre + rtd) * 1.08); al = slider64 > 0 ? 1 : 0.3;
+  rhi = rtd * clamp((slider104 / 12000) ^ 0.8, 0.12, 1);
+  yb = y + h - 6 * SC;
+  acc(0.9 * al); gfx_line(x + 6 * SC, y + 6 * SC, x + 6 * SC, yb);                  // seco
+  px = x + 6 * SC;
+  while (px < x + w - 6 * SC) (
+    t = (px - x - 6 * SC) / (w - 12 * SC) * tm;
+    t >= pre ? (
+      db = -60 * (t - pre) / rtd + (slider105 > 0 ? sin(t * 23) * slider105 / 100 * 2 : 0);
+      db > -60 ? ( acc(0.30 * al); gfx_line(px, yb - (h - 12 * SC) * (1 + db / 60), px, yb); );
+    );
+    px += 1;
+  );
+  i = 0; lx = x + 6 * SC + pre / tm * (w - 12 * SC); ly = y + 6 * SC;
+  loop(64,
+    t = pre + rhi * (i + 1) / 64; px = x + 6 * SC + t / tm * (w - 12 * SC); py = yb - (h - 12 * SC) * (1 - (i + 1) / 64);
+    gfx_set(1, 1, 1, 0.55 * al); gfx_line(lx, ly, px, py, 1); lx = px; ly = py; i += 1;
+  );
+  fnt(7); gfx_set(0.80, 0.82, 0.88, al);
+  slider64 > 0 ? sprintf(#t, "RT %.1f s   pre %d ms", rtd, floor(slider103 + 0.5)) : strcpy(#t, "Apagada");
+  text_r(#t, x, y + 3 * SC, w - 8 * SC, 12 * SC);
+  hit_add(x, y, w, h, id);
+);
+// chorus: el retardo de cada linea en dos ciclos (Juno: 2 en contrafase; Ensemble: 3 a 120 grados con vibrato)
+function cho_disp(x, y, w, h, id) local(n, i, k, nl, t, v, px, py, lx, ly, al, cy)
+(
+  disp_bg(x, y, w, h);
+  al = slider59 > 0 ? 1 : 0.3; cy = y + h * 0.5; nl = slider101 ? 3 : 2; n = max(8, floor(w / (2 * SC)));
+  k = 0;
+  loop(nl,
+    i = 0;
+    loop(n + 1,
+      t = 2 * i / n;
+      v = slider101 ? sin(2 * $pi * (t + k / 3)) * 0.85 + sin(2 * $pi * (t * 9.17 + k / 3)) * 0.12
+                    : ( k ? -1 : 1 ) * (4 * abs(t - floor(t) - 0.5) - 1);
+      px = x + 4 * SC + (w - 8 * SC) * i / n; py = cy - v * h * 0.36;
+      acc((0.9 - k * 0.22) * al); i > 0 ? gfx_line(lx, ly, px, py, 1);
+      lx = px; ly = py; i += 1;
+    );
+    k += 1;
+  );
+  hit_add(x, y, w, h, id);
+);
+// delay: el golpe seco y los ecos (ping-pong: arriba = izquierda, abajo = derecha) con su caida por el feedback
+function dly_disp(x, y, w, h, id) local(dt, n, k, lv, px, cy, al, tm)
+(
+  disp_bg(x, y, w, h);
+  al = slider61 > 0 ? 1 : 0.3; cy = y + h * 0.5;
+  gfx_set(1, 1, 1, 0.06); gfx_line(x + 4 * SC, cy, x + w - 4 * SC, cy);
+  dt = dfig_beats(slider62); n = 1; lv = 0.5;
+  while (n < 24 && lv * (slider63 / 100) > 0.01) ( lv *= slider63 / 100; n += 1; );
+  tm = dt * (n + 1);
+  acc(0.9 * al); px = x + 8 * SC; gfx_line(px, cy - h * 0.42, px, cy + h * 0.42);
+  k = 1; lv = 0.5;
+  loop(n,
+    px = x + 8 * SC + (w - 16 * SC) * k * dt / tm;
+    acc(0.85 * al); gfx_rect(px - 1.5 * SC, k & 1 ? cy - lv * h * 0.84 : cy, 3 * SC, lv * h * 0.84, 1);
+    lv *= slider63 / 100; k += 1;
+  );
+  fnt(7); gfx_set(0.80, 0.82, 0.88, al);
+  slider61 > 0 ? sprintf(#t, "%s   fb %d %%", dfig_name(slider62), floor(slider63 + 0.5)) : strcpy(#t, "Apagado");
+  text_r(#t, x, y + 3 * SC, w - 8 * SC, 12 * SC);
+  hit_add(x, y, w, h, id);
+);
+// magnitud (dB) de un biquad normalizado en w (rad/muestra)
+function bq_db(c, w) local(k1, k2, nu, de)
+(
+  k1 = cos(w); k2 = cos(2 * w);
+  nu = c[0] * c[0] + c[1] * c[1] + c[2] * c[2] + 2 * (c[0] * c[1] + c[1] * c[2]) * k1 + 2 * c[0] * c[2] * k2;
+  de = 1 + c[3] * c[3] + c[4] * c[4] + 2 * (c[3] + c[3] * c[4]) * k1 + 2 * c[4] * k2;
+  10 * log10(max(nu, 0.00000000000000000001) / max(de, 0.00000000000000000001));
+);
+function eq_disp(x, y, w, h, id) local(px, f, wv, g, cy, gh, lx, ly, py, i, on)
+(
+  disp_bg(x, y, w, h);
+  cy = y + h * 0.5; gh = (h * 0.5 - 6 * SC) / 15; on = EQH || EQLS || EQHS;
+  gfx_set(1, 1, 1, 0.06); gfx_line(x + 4 * SC, cy, x + w - 4 * SC, cy);
+  i = 0; loop(3, f = i == 0 ? 100 : i == 1 ? 1000 : 10000; px = x + w * log(f / 20) / log(1000);
+    gfx_set(1, 1, 1, 0.05); gfx_line(px, y + 4 * SC, px, y + h - 4 * SC); i += 1; );
+  px = x + 2 * SC;
+  while (px < x + w - 2 * SC) (
+    f = 20 * 1000 ^ ((px - x) / w); wv = 2 * $pi * min(f, srate * 0.49) / srate; g = 0;
+    EQH ? g += bq_db(EQC, wv); EQLS ? g += bq_db(EQC + 5, wv); EQHS ? g += bq_db(EQC + 10, wv);
+    g = clamp(g, -15, 15); py = cy - g * gh;
+    acc(on ? 0.22 : 0.08); gfx_line(px, py, px, cy);
+    acc(on ? 1 : 0.4); px > x + 2 * SC ? gfx_line(lx, ly, px, py, 1);
+    lx = px; ly = py; px += 1;
+  );
+  fnt(7); gfx_set(0.55, 0.58, 0.65, 1);
+  text_l("100", x + w * log(5) / log(1000) + 3 * SC, y + h - 15 * SC, 12 * SC);
+  text_l("1k", x + w * log(50) / log(1000) + 3 * SC, y + h - 15 * SC, 12 * SC);
+  text_l("10k", x + w * log(500) / log(1000) + 3 * SC, y + h - 15 * SC, 12 * SC);
+  hit_add(x, y, w, h, id);
+);
 // fila: reparte el ancho sobrante entre las secciones (anchos minimos en SW[0..n-1])
 SW = 7420;
 function row_layout(n) local(i, t, f)
@@ -1509,8 +1636,7 @@ pknob(4, _kx, _ky, KRAD, "Bend", 1); _kx += KS;
 pknob(56, _kx, _ky, KRAD, "Vibrato", 1);
 
 // fila 3: LFO 1, LFO 2, SALIDA (los efectos estan en la pagina FX desde la 1.3)
-_lw = 2 * KS + 100 * SC;
-SW[0] = _lw + 16 * SC; SW[1] = _lw + 16 * SC; SW[2] = 3 * KS + 16 * SC; row_layout(3);
+SW[2] = 3 * KS + 36 * SC; SW[0] = SW[1] = (WW - 28 * SC - 2 * GAP - SW[2]) / 2;
 _x = 14 * SC; _y = r3y; _k = 0;
 loop(2,
   _w = SW[_k]; _b = _k ? 50 : 44;
@@ -1519,7 +1645,10 @@ loop(2,
   _kx = _x + 12 * SC + KS * 0.5; _ky = krow(_y);
   pknob(_b + 1, _kx, _ky, KRAD, "Velocidad", 1); _kx += KS;
   pknob(_b + 4, _kx, _ky, KRAD, "Cantidad", 1); _kx += KS * 0.5 + 8 * SC;
-  _pw = _x + _w - 10 * SC - _kx;
+  _pw = min(150 * SC, _x + _w - 10 * SC - _kx);
+  _dx = _kx + _pw + 10 * SC; _dw = _x + _w - 10 * SC - _dx;
+  _dw > 40 * SC ? lfo_disp(_dx, _y + 28 * SC, _dw, RH - 38 * SC, slider(_b), slider(_b + 4), _k ? lph2 : lph1, _k ? LW2 : LW1, 404 + _k);
+  setcol(7 + _k);
   dropdown(260 + _k, _kx, _y + 28 * SC, _pw, 20 * SC, "", dest_name(slider(_b + 3)));
   button(262 + _k, _kx, _y + 52 * SC, _pw * 0.5 - 2 * SC, 18 * SC, "A tempo", slider(_b + 2) > 0);
   button(264 + _k, _kx + _pw * 0.5 + 2 * SC, _y + 52 * SC, _pw * 0.5 - 2 * SC, 18 * SC, "Nota", slider(_b + 5) > 0);
@@ -1569,39 +1698,43 @@ loop(6,
 );
 ) : (
 // ======== pagina FX: DISTORSION, CHORUS, DELAY / REVERB / EQ FINAL, SALIDA
-SW[0] = 2 * KS + 16 * SC; SW[1] = 4 * KS + 16 * SC; SW[2] = 4 * KS + 16 * SC; row_layout(3);
+SW[0] = 2 * KS + 24 * SC; SW[1] = SW[2] = (WW - 28 * SC - 2 * GAP - SW[0]) / 2;
 _x = 14 * SC; _y = r1y; _ky = krow(_y);
 _w = SW[0]; sec(_x, _y, _w, RH, "DISTORSION", 9);
 _kx = _x + _w * 0.5; pknob(58, _kx, _ky, KRAD, "Cantidad", 1);
 _x += _w + GAP; _w = SW[1]; sec(_x, _y, _w, RH, "CHORUS", 6);
 button(223, _x + _w - 8 * SC - 76 * SC, _y + 5 * SC, 76 * SC, 17 * SC, slider101 ? "Ensemble" : "Juno", slider101);
-_kx = _x + (_w - 2 * KS) * 0.5 + KS * 0.5;
+_kx = _x + 12 * SC + KS * 0.5;
 pknob(59, _kx, _ky, KRAD, "Cantidad", 1); _kx += KS;
 pknob(60, _kx, _ky, KRAD, "Velocidad", slider59 > 0);
+_dx = _kx + KS * 0.5 + 10 * SC; cho_disp(_dx, _y + 28 * SC, _x + _w - 10 * SC - _dx, RH - 38 * SC, 408);
 _x += _w + GAP; _w = SW[2]; sec(_x, _y, _w, RH, "DELAY", 5);
-_kx = _x + (_w - 3 * KS) * 0.5 + KS * 0.5;
+_kx = _x + 12 * SC + KS * 0.5;
 pknob(61, _kx, _ky, KRAD, "Cantidad", 1); _kx += KS;
 pknob(62, _kx, _ky, KRAD, "Tiempo", slider61 > 0); _kx += KS;
 pknob(63, _kx, _ky, KRAD, "Feedback", slider61 > 0);
+_dx = _kx + KS * 0.5 + 10 * SC; dly_disp(_dx, _y + 28 * SC, _x + _w - 10 * SC - _dx, RH - 38 * SC, 409);
 // fila 2: REVERB
 SW[0] = 7 * KS + 16 * SC; row_layout(1);
 _x = 14 * SC; _y = r2y; _ky = krow(_y);
 _w = SW[0]; sec(_x, _y, _w, RH, "REVERB", 1);
 button(224, _x + _w - 8 * SC - 76 * SC, _y + 5 * SC, 76 * SC, 17 * SC, slider102 ? "Hall" : "Clasica", slider102);
-_kx = _x + (_w - 5 * KS) * 0.5 + KS * 0.5;
+_kx = _x + 12 * SC + KS * 0.5;
 pknob(64, _kx, _ky, KRAD, "Cantidad", 1); _kx += KS;
 pknob(65, _kx, _ky, KRAD, "Tamano", slider64 > 0); _kx += KS;
 pknob(103, _kx, _ky, KRAD, "Pre-delay", slider64 > 0); _kx += KS;
 pknob(104, _kx, _ky, KRAD, "Brillo", slider64 > 0); _kx += KS;
 pknob(105, _kx, _ky, KRAD, "Modulacion", slider64 > 0);
+_dx = _kx + KS * 0.5 + 10 * SC; rev_disp(_dx, _y + 28 * SC, _x + _w - 10 * SC - _dx, RH - 38 * SC, 406);
 // fila 3: EQ FINAL, SALIDA
-SW[0] = 4 * KS + 16 * SC; SW[1] = 3 * KS + 16 * SC; row_layout(2);
+SW[1] = 3 * KS + 36 * SC; SW[0] = WW - 28 * SC - GAP - SW[1];
 _x = 14 * SC; _y = r3y; _ky = krow(_y);
 _w = SW[0]; sec(_x, _y, _w, RH, "EQ FINAL", 3);
-_kx = _x + (_w - 3 * KS) * 0.5 + KS * 0.5;
+_kx = _x + 12 * SC + KS * 0.5;
 pknob(106, _kx, _ky, KRAD, "Corte graves", 1); _kx += KS;
 pknob(107, _kx, _ky, KRAD, "Graves", 1); _kx += KS;
 pknob(108, _kx, _ky, KRAD, "Agudos", 1);
+_dx = _kx + KS * 0.5 + 10 * SC; eq_disp(_dx, _y + 28 * SC, _x + _w - 10 * SC - _dx, RH - 38 * SC, 407);
 _x += _w + GAP; _w = SW[1]; sec(_x, _y, _w, RH, "SALIDA", 10);
 _kx = _x + (_w - 3 * KS) * 0.5 + KS * 0.5;
 pknob(57, _kx, _ky, KRAD, "Afinacion", 1); _kx += KS;
