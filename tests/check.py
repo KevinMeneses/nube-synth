@@ -225,6 +225,41 @@ x = load("reverb").mean(1); e = seg(x, 0.2, 2.95) ** 2; edc = 10 * np.log10(np.c
 t = np.arange(len(edc)) / SR; sel = (edc < -5) & (edc > -25); slope = np.polyfit(t[sel], edc[sel], 1)[0]
 scalar("reverb tamano 2 s: RT60 (s)", -60 / slope, 2.0, 0.4)
 inrange("reverb 0 %: sin cola (silencio)", db(np.abs(seg(load("noreverb"), 0.4, 3)).max()), -400, -200)
+
+# 1.3: reverb nueva, pre-delay, brillo, ensemble, EQ final, unisono supersaw
+def rt60(name):
+    x = load(name).mean(1); e = seg(x, 0.2, 2.95) ** 2; edc = 10 * np.log10(np.cumsum(e[::-1])[::-1] / e.sum() + 1e-30)
+    t = np.arange(len(edc)) / SR; m = (edc < -5) & (edc > -25); return -60 / np.polyfit(t[m], edc[m], 1)[0]
+for k in ("rv_hall", "rv_hallmod", "rv_clasmod"):
+    scalar(f"{k}: RT60 (s)", rt60(k), 2.0, 0.5)
+x = load("rv_hall")
+inrange("rv_hall: cola estereo (correlacion L/R)", np.corrcoef(seg(x[:, 0], 0.5, 2.5), seg(x[:, 1], 0.5, 2.5))[0, 1], -0.5, 0.5)
+inrange("rv_hall: nivel de la cola vs clasica (dB)", rms(x.mean(1), 0.3, 1.5) - rms(load("reverb").mean(1), 0.3, 1.5), -6, 6)
+inrange("rv_hallmod: distinta de sin modulacion (dB de diferencia)", rms(load("rv_hallmod").mean(1) - x.mean(1), 0.5, 2) - rms(x.mean(1), 0.5, 2), -30, 3)
+# pre-delay 100 ms: la cola (lo que no es la nota seca) arranca ~100 ms despues que la reverb sin pre-delay
+def onset(name, thr=-50):
+    d = load(name).mean(1) - load("noreverb").mean(1); e = env(d); i = np.argmax(db(e) > thr); return i / SR
+scalar("rv_pre: retraso de la cola (ms)", (onset("rv_pre") - onset("reverb")) * 1000, 100, 8)
+# brillo 1500 Hz: la cola tiene menos agudos que con 6500
+def hf(name):
+    f, P = sg.welch(load(name).mean(1)[int(0.4 * SR):int(1.5 * SR)], SR, nperseg=4096); return 10 * np.log10(P[f > 3000].sum() / P[f < 1000].sum())
+inrange("rv_dark: agudos de la cola vs 6500 Hz (dB)", hf("rv_dark") - hf("reverb"), -60, -6)
+x = load("ensemble"); d0 = load("dist0")
+inrange("ensemble: abre el estereo (correlacion L/R)", np.corrcoef(seg(x[:, 0], 0.3, 1.5), seg(x[:, 1], 0.3, 1.5))[0, 1], -1, 0.98)
+inrange("ensemble: nivel parecido (dB)", rms(x[:, 0], 0.3, 1.5) - rms(d0[:, 0], 0.3, 1.5), -4, 1)
+# EQ final sobre una sierra en A1 (55 Hz): estantes y pasa-altos contra flt_off
+fq = 55.0
+off = tones(load("flt_off")[:, 0], [fq, 2 * fq, 20 * fq, 272 * fq], 0.4, 1.4)
+hp = tones(load("eq_hp")[:, 0], [fq, 2 * fq, 20 * fq, 272 * fq], 0.4, 1.4)
+ls = tones(load("eq_ls")[:, 0], [fq, 2 * fq, 20 * fq, 272 * fq], 0.4, 1.4)
+hs = tones(load("eq_hs")[:, 0], [fq, 2 * fq, 20 * fq, 272 * fq], 0.4, 1.4)
+scalar("eq_hp 500 Hz: 55 Hz (dB, 12 dB/oct ~ -38)", hp[0] - off[0], -38.4, 1.5)
+scalar("eq_hp 500 Hz: 1100 Hz sin cambio (dB)", hp[2] - off[2], 0, 0.6)
+scalar("eq_ls +6: 55 Hz (dB)", ls[0] - off[0], 5.7, 0.5)
+scalar("eq_ls +6: 14960 Hz sin cambio (dB)", ls[3] - off[3], 0, 0.3)
+scalar("eq_hs +6: 14960 Hz (dB)", hs[3] - off[3], 5.9, 0.5)
+scalar("eq_hs +6: 55 Hz sin cambio (dB)", hs[0] - off[0], 0, 0.3)
+inrange("uni_ss: nivel vs parejo (dB)", rms(load("uni_ss").mean(1), 0.3, 1.5) - rms(load("uni_par").mean(1), 0.3, 1.5), -2, 2)
 scalar("volumen -6 dB", tone(load("vol")[:, 0], 440, 0.3, 1.5), db(A0) - 6, 0.02)
 x = load("onset")[:, 0]
 scalar("la nota empieza a la muestra exacta (0.5 s)", np.argmax(np.abs(x) > 1e-7), 24000, 0)

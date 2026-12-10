@@ -33,15 +33,18 @@ local PEOR = {[11] = 7, [17] = 80, [19] = 7, [21] = 50, [23] = 10, [24] = 30, [2
 local MATRIZ = {[27] = 0, [28] = 2000, [69] = 5, [70] = 800, [71] = 30,
   [73] = 2, [74] = 3, [75] = 100, [76] = 1, [77] = 2, [78] = 30, [79] = 3, [80] = 1, [81] = 20,
   [82] = 5, [83] = 6, [84] = 50, [85] = 6, [86] = 7, [87] = -30, [88] = 7, [89] = 0, [90] = 5, [96] = 50, [97] = -3}
-local CASES = {{"8 voces, sierra simple (por defecto)", {}}, {"8 voces, preset Pad Nube (unisono 7+5, chorus, reverb)", {}, 11},
+local PEOR13 = {}; for k, v in pairs(PEOR) do PEOR13[k] = v end
+for k, v in pairs({[100] = 1, [101] = 1, [102] = 1, [103] = 40, [105] = 100, [106] = 100, [107] = 3, [108] = 3}) do PEOR13[k] = v end
+local CASES = {{"8 voces, sierra simple (por defecto)", {}}, {"8 voces, preset Pad Nube (unisono 7+5, chorus, reverb)", {}, 48},
                {"8 voces, peor caso (unisono 7+7, FM, sub, ruido, LP24, todo)", PEOR},
-               {"8 voces, sierra + LP24 + env 3 + matriz 6 ranuras (1.1)", MATRIZ, nil, true}}
+               {"8 voces, sierra + LP24 + env 3 + matriz 6 ranuras (1.1)", MATRIZ, nil, true},
+               {"8 voces, peor caso + FX 1.3 (supersaw, ensemble, hall mod, pre-delay, EQ)", PEOR13}}
 local best = {}
 for round = 1, 3 do
   local t0 = render(nil)
   for vi, fx in ipairs(FXS) do
     for ci, c in ipairs(CASES) do
-      if not (c[4] and fx:find("Nube Synth/")) then         -- la matriz no existe en la 1.0 instalada
+      if true then                                           -- en versiones viejas los sliders que faltan se ignoran
         local t = (render(fx, c[2], c[3]) - t0) / 30 * 100
         local k = vi .. "/" .. ci; if not best[k] or t < best[k] then best[k] = t end
       end
