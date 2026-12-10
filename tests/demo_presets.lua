@@ -45,6 +45,22 @@ local PH = {
     for _, n in ipairs(m) do out[#out + 1] = {n[1], n[1] + n[2], n[3], n[4]} end
     return out, 12.8
   end,
+  -- 808 de trap con slides (notas que se pisan) y una corta
+  trap808 = function()
+    local m = {{0.0, 1.3, 33, 110}, {1.2, 0.6, 36, 100}, {2.0, 0.3, 33, 95}, {2.333, 1.3, 29, 110}, {3.5, 0.5, 31, 100},
+               {4.0, 1.2, 33, 110}, {5.333, 0.25, 33, 90}, {5.667, 0.9, 40, 105}, {6.5, 1.3, 33, 110}}
+    local out = {}
+    for _, n in ipairs(m) do out[#out + 1] = {n[1], n[1] + n[2], n[3], n[4]} end
+    return out, 9.8
+  end,
+  -- linea de bajo en corcheas (90 bpm), sincopada, dos compases
+  linea = function()
+    local seq, out, e = {33, 33, 0, 45, 31, 0, 36, 33, 29, 29, 0, 41, 31, 0, 43, 31}, {}, 60 / 90 / 2
+    for i, n in ipairs(seq) do
+      if n > 0 then out[#out + 1] = {(i - 1) * e, (i - 1) * e + e * 0.85, n, (i % 2 == 1) and 110 or 90} end
+    end
+    return out, #seq * e + 2.5
+  end,
   -- arpegio en corcheas (90 bpm) que sube y baja sobre cada acorde
   arpegio = function()
     local out, t, e = {}, 0, 60 / 90 / 2

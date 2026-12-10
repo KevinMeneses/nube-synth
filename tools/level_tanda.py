@@ -22,7 +22,7 @@ for p in files:
     if clip: d-=2
     d=round(d,1)
     print(f"{nm[:36]:36s} {L:6.1f} LUFS pk {pk:+5.1f} ajuste {d:+5.1f}{' (recortaba)' if clip else ''}")
-    key=nm.replace("Ping-pong (1-8.)","Ping-pong (1/8.)")
+    key=re.sub(r"(\d)-(\d)", r"\1/\2", nm)                 # el archivo cambia "/" por "-" (1/8T -> 1-8T)
     if apply and abs(d)>0.2:
         tr[key]=round(tr.get(key,0)+d,1)
         if lin: sf.write(p, x*10**(d/20), sr, subtype=sf.info(p).subtype)
