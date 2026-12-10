@@ -248,11 +248,11 @@ x = load("ensemble"); d0 = load("dist0")
 inrange("ensemble: abre el estereo (correlacion L/R)", np.corrcoef(seg(x[:, 0], 0.3, 1.5), seg(x[:, 1], 0.3, 1.5))[0, 1], -1, 0.98)
 inrange("ensemble: nivel parecido (dB)", rms(x[:, 0], 0.3, 1.5) - rms(d0[:, 0], 0.3, 1.5), -4, 1)
 # EQ final sobre una sierra en A1 (55 Hz): estantes y pasa-altos contra flt_off
-f0 = 55.0
-off = tones(load("flt_off")[:, 0], [f0, 2 * f0, 20 * f0, 272 * f0], 0.4, 1.4)
-hp = tones(load("eq_hp")[:, 0], [f0, 2 * f0, 20 * f0, 272 * f0], 0.4, 1.4)
-ls = tones(load("eq_ls")[:, 0], [f0, 2 * f0, 20 * f0, 272 * f0], 0.4, 1.4)
-hs = tones(load("eq_hs")[:, 0], [f0, 2 * f0, 20 * f0, 272 * f0], 0.4, 1.4)
+fq = 55.0
+off = tones(load("flt_off")[:, 0], [fq, 2 * fq, 20 * fq, 272 * fq], 0.4, 1.4)
+hp = tones(load("eq_hp")[:, 0], [fq, 2 * fq, 20 * fq, 272 * fq], 0.4, 1.4)
+ls = tones(load("eq_ls")[:, 0], [fq, 2 * fq, 20 * fq, 272 * fq], 0.4, 1.4)
+hs = tones(load("eq_hs")[:, 0], [fq, 2 * fq, 20 * fq, 272 * fq], 0.4, 1.4)
 scalar("eq_hp 500 Hz: 55 Hz (dB, 12 dB/oct ~ -38)", hp[0] - off[0], -38.4, 1.5)
 scalar("eq_hp 500 Hz: 1100 Hz sin cambio (dB)", hp[2] - off[2], 0, 0.6)
 scalar("eq_ls +6: 55 Hz (dB)", ls[0] - off[0], 5.7, 0.5)
