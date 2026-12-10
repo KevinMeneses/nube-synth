@@ -157,15 +157,15 @@ function venv(vb) local(m)
 function bq_set(c, b0, b1, b2, a0, a1, a2) ( c[0] = b0 / a0; c[1] = b1 / a0; c[2] = b2 / a0; c[3] = a1 / a0; c[4] = a2 / a0; );
 function bq(x, c, s) local(y) ( y = c[0] * x + s[0]; s[0] = c[1] * x - c[3] * y + s[1]; s[1] = c[2] * x - c[4] * y; y; );
 // t: 0 pasa-altos (Q 0.707), 1 estante de graves, 2 estante de agudos (S = 1); g en dB
-function eq_coef(c, t, f, g) local(w, cs, sn, al, A, sa)
+function eq_coef(c, t, f, g) local(w, cs, sn, al, ag, sa)
 (
   w = 2 * $pi * min(f, srate * 0.45) / srate; cs = cos(w); sn = sin(w);
   t == 0 ? ( al = sn / 1.41421356; bq_set(c, (1 + cs) / 2, -(1 + cs), (1 + cs) / 2, 1 + al, -2 * cs, 1 - al); ) : (
-    A = 10 ^ (g / 40); al = sn / 2 * 1.41421356; sa = 2 * sqrt(A) * al;
-    t == 1 ? bq_set(c, A * ((A + 1) - (A - 1) * cs + sa), 2 * A * ((A - 1) - (A + 1) * cs), A * ((A + 1) - (A - 1) * cs - sa),
-                       (A + 1) + (A - 1) * cs + sa, -2 * ((A - 1) + (A + 1) * cs), (A + 1) + (A - 1) * cs - sa)
-           : bq_set(c, A * ((A + 1) + (A - 1) * cs + sa), -2 * A * ((A - 1) + (A + 1) * cs), A * ((A + 1) + (A - 1) * cs - sa),
-                       (A + 1) - (A - 1) * cs + sa, 2 * ((A - 1) - (A + 1) * cs), (A + 1) - (A - 1) * cs - sa);
+    ag = 10 ^ (g / 40); al = sn / 2 * 1.41421356; sa = 2 * sqrt(ag) * al;
+    t == 1 ? bq_set(c, ag * ((ag + 1) - (ag - 1) * cs + sa), 2 * ag * ((ag - 1) - (ag + 1) * cs), ag * ((ag + 1) - (ag - 1) * cs - sa),
+                       (ag + 1) + (ag - 1) * cs + sa, -2 * ((ag - 1) + (ag + 1) * cs), (ag + 1) + (ag - 1) * cs - sa)
+           : bq_set(c, ag * ((ag + 1) + (ag - 1) * cs + sa), -2 * ag * ((ag - 1) + (ag + 1) * cs), ag * ((ag + 1) + (ag - 1) * cs - sa),
+                       (ag + 1) - (ag - 1) * cs + sa, 2 * ((ag - 1) - (ag + 1) * cs), (ag + 1) - (ag - 1) * cs - sa);
   );
 );
 
@@ -605,15 +605,15 @@ CHM > 0 && !CHENS ? (
 CHM > 0 && CHENS ? (
   chph += CHV / srate; chph >= 1 ? chph -= 1;
   chf += CHV * 9.17 / srate; chf >= 1 ? chf -= 1;
-  a_s = sin(2 * $pi * chph); a_c = cos(2 * $pi * chph); a_fs = sin(2 * $pi * chf); a_fc = cos(2 * $pi * chf);
+  e_sn = sin(2 * $pi * chph); e_cs = cos(2 * $pi * chph); e_fs = sin(2 * $pi * chf); e_fc = cos(2 * $pi * chf);
   CHBL[chw] = a_l; CHBR[chw] = a_r;
   a_ed = 0.0085 * srate; a_ea = 0.0025 * srate; a_ef = 0.00022 * srate;
-  a_cl = rdb(CHBL, CHN, chw, a_ed + a_ea * a_s + a_ef * a_fs)
-       + rdb(CHBL, CHN, chw, a_ed + a_ea * (-0.5 * a_s + 0.8660254 * a_c) + a_ef * (-0.5 * a_fs + 0.8660254 * a_fc))
-       + rdb(CHBL, CHN, chw, a_ed + a_ea * (-0.5 * a_s - 0.8660254 * a_c) + a_ef * (-0.5 * a_fs - 0.8660254 * a_fc));
-  a_cr = rdb(CHBR, CHN, chw, a_ed + a_ea * (0.5 * a_s + 0.8660254 * a_c) + a_ef * (0.5 * a_fs + 0.8660254 * a_fc))
-       + rdb(CHBR, CHN, chw, a_ed - a_ea * a_s - a_ef * a_fs)
-       + rdb(CHBR, CHN, chw, a_ed + a_ea * (0.5 * a_s - 0.8660254 * a_c) + a_ef * (0.5 * a_fs - 0.8660254 * a_fc));
+  a_cl = rdb(CHBL, CHN, chw, a_ed + a_ea * e_sn + a_ef * e_fs)
+       + rdb(CHBL, CHN, chw, a_ed + a_ea * (-0.5 * e_sn + 0.8660254 * e_cs) + a_ef * (-0.5 * e_fs + 0.8660254 * e_fc))
+       + rdb(CHBL, CHN, chw, a_ed + a_ea * (-0.5 * e_sn - 0.8660254 * e_cs) + a_ef * (-0.5 * e_fs - 0.8660254 * e_fc));
+  a_cr = rdb(CHBR, CHN, chw, a_ed + a_ea * (0.5 * e_sn + 0.8660254 * e_cs) + a_ef * (0.5 * e_fs + 0.8660254 * e_fc))
+       + rdb(CHBR, CHN, chw, a_ed - a_ea * e_sn - a_ef * e_fs)
+       + rdb(CHBR, CHN, chw, a_ed + a_ea * (0.5 * e_sn - 0.8660254 * e_cs) + a_ef * (0.5 * e_fs - 0.8660254 * e_fc));
   (chw += 1) >= CHN ? chw = 0;
   a_l += (a_cl * 0.85 - a_l) * CHM * 0.5; a_r += (a_cr * 0.85 - a_r) * CHM * 0.5;
 );
