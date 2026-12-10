@@ -1,6 +1,7 @@
 -- Frases para ESCUCHAR presets (tandas de revisión con el usuario): por cada preset de tests/out/demo.txt renderiza
 -- una frase musical larga con su cola y la guarda como "NN Nombre.wav" en la carpeta de la primera línea.
--- demo.txt: línea 1 = carpeta de salida; línea 2 = frase (pad, acorde, bajo, lead); después un número de preset por línea.
+-- demo.txt: línea 1 = carpeta de salida; línea 2 = frase por defecto (pad, acorde, keys, arpegio); después una línea por
+-- preset: "número [@frase] nombre".
 -- Correr con REAPER -newinst (tests/reaper_propio.sh de ClaudeBeats), nunca en el REAPER del usuario.
 local ROOT = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 local OUT = ROOT .. "/out"
@@ -24,29 +25,56 @@ end
 local PH = {
   pad = function() local n, t = chords({{57, 60, 64, 67}, {53, 57, 60, 64}, {55, 60, 64, 67}, {55, 59, 62, 67}}, 2.5, 90); return n, t + 4 end,
   acorde = function() local n, t = chords({{57, 60, 64}, {53, 57, 60}, {55, 60, 64}, {55, 59, 62}}, 1.0, 100); return n, t + 2.5 end,
+  -- keys: cada acorde (2 s) se toca largo, y dos golpes cortos; velocidades distintas
+  keys = function()
+    local out, t = {}, 0
+    for _, ch in ipairs({{45, 60, 64, 67, 71}, {41, 60, 64, 65, 69}, {48, 60, 64, 67, 72}, {43, 59, 62, 67, 71}}) do
+      for _, h in ipairs({{0, 0.95, 100}, {1.0, 0.4, 80}, {1.5, 0.45, 92}}) do
+        for _, n in ipairs(ch) do out[#out + 1] = {t + h[1], t + h[1] + h[2], n, h[3]} end
+      end
+      t = t + 2
+    end
+    return out, t + 3
+  end,
+  -- arpegio en corcheas (90 bpm) que sube y baja sobre cada acorde
+  arpegio = function()
+    local out, t, e = {}, 0, 60 / 90 / 2
+    for _, ch in ipairs({{57, 60, 64, 67}, {53, 57, 60, 64}, {55, 60, 64, 67}, {55, 59, 62, 67}}) do
+      for i, j in ipairs({1, 2, 3, 4, 3, 2}) do
+        out[#out + 1] = {t + (i - 1) * e, t + (i - 1) * e + e * 0.85, ch[j] + 12, (i == 1) and 110 or (i % 2 == 0 and 85 or 98)}
+      end
+      t = t + 6 * e
+    end
+    return out, t + 3
+  end,
 }
-local NOTES, LEN = PH[PHRASE]()
-
 local PROJ = TAB.open(OUT, "nube_synth_demo_presets")
 reaper.GetSetProjectInfo(PROJ, "PROJECT_SRATE", 48000, true)
 reaper.GetSetProjectInfo(PROJ, "PROJECT_SRATE_USE", 1, true)
 reaper.SetCurrentBPM(PROJ, 90, false)
 reaper.InsertTrackAtIndex(0, false); local tr = reaper.GetTrack(PROJ, 0)
-local item = reaper.CreateNewMIDIItemInProj(tr, 0, LEN, false)
-local take = reaper.GetActiveTake(item)
-for _, n in ipairs(NOTES) do
-  reaper.MIDI_InsertNote(take, false, false, reaper.MIDI_GetPPQPosFromProjTime(take, n[1]),
-    reaper.MIDI_GetPPQPosFromProjTime(take, n[2]), 0, n[3], n[4], true)
+local function make_item(ph)
+  while reaper.CountTrackMediaItems(tr) > 0 do reaper.DeleteTrackMediaItem(tr, reaper.GetTrackMediaItem(tr, 0)) end
+  local notes, len = PH[ph]()
+  local item = reaper.CreateNewMIDIItemInProj(tr, 0, len, false)
+  local take = reaper.GetActiveTake(item)
+  for _, n in ipairs(notes) do
+    reaper.MIDI_InsertNote(take, false, false, reaper.MIDI_GetPPQPosFromProjTime(take, n[1]),
+      reaper.MIDI_GetPPQPosFromProjTime(take, n[2]), 0, n[3], n[4], true)
+  end
+  reaper.MIDI_Sort(take)
 end
-reaper.MIDI_Sort(take)
 
 for k = 3, #lines do
-  local idx = tonumber(lines[k]:match("^(%d+)"))
+  local idx, ph, nm = lines[k]:match("^(%d+)%s+@(%S+)%s+(.+)$")
+  if not idx then idx, nm = lines[k]:match("^(%d+)%s+(.+)$"); ph = PHRASE end
+  idx = tonumber(idx)
+  make_item(ph)
   while reaper.TrackFX_GetCount(tr) > 0 do reaper.TrackFX_Delete(tr, 0) end
   local fx = reaper.TrackFX_AddByName(tr, FX, false, -1)
   if fx < 0 then log("ERROR no cargó el FX") break end
   reaper.TrackFX_SetParam(tr, fx, P.PRESET - 1, idx)
-  local name = string.format("%02d %s", k - 2, (lines[k]:match("^%d+%s+(.+)$") or ("preset " .. idx)))
+  local name = string.format("%02d %s", k - 2, nm:gsub("/", "-"))
   reaper.GetSetProjectInfo(PROJ, "RENDER_SETTINGS", 0, true)
   reaper.GetSetProjectInfo(PROJ, "RENDER_BOUNDSFLAG", 1, true)
   reaper.GetSetProjectInfo(PROJ, "RENDER_SRATE", 48000, true)
@@ -56,7 +84,7 @@ for k = 3, #lines do
   reaper.GetSetProjectInfo_String(PROJ, "RENDER_PATTERN", name, true)
   os.remove(DIR .. "/" .. name .. ".wav")
   reaper.SelectProjectInstance(PROJ); reaper.Main_OnCommand(42230, 0)
-  log("render", idx, name)
+  log("render", idx, ph, name)
 end
 TAB.close()
 log("done")
