@@ -2,7 +2,7 @@ desc:Nube Synth - sintetizador (2 osc con unisono, sub, ruido, FM, filtro, 3 env
 //tags: synth instrument polysynth subtractive supersaw 808 pad pluck lead fm modulation-matrix
 //author: Kev Meneses + Claude (Claude Code)
 //license: GPL-3.0-or-later
-//version: 1.2.0
+//version: 1.3.0
 
 slider1:0<0,2,1{Poly,Mono,Legato}>-Modo
 slider2:8<1,16,1>-Voces
@@ -103,6 +103,15 @@ slider96:0<-100,100,0.1>-Teclado a tiempos de env (%)
 slider97:0<-12,12,0.1>-Teclado a volumen (dB/oct)
 slider98:0<0,1,1{Normal,One-shot}>-Disparo
 slider99:0<0,24,0.1>-Ganancia de salida (dB)
+slider100:0<0,1,1{Parejo,Supersaw}>-Unisono estilo
+slider101:0<0,1,1{Juno,Ensemble}>-Chorus modo
+slider102:0<0,1,1{Clasica,Hall}>-Reverb tipo
+slider103:0<0,250,0.1>-Reverb pre-delay (ms)
+slider104:6500<1000,18000,1:log=5000>-Reverb brillo (Hz)
+slider105:0<0,100,0.1>-Reverb modulacion (%)
+slider106:20<20,1000,1:log=150>-EQ corte de graves (Hz)
+slider107:0<-12,12,0.1>-EQ graves (dB)
+slider108:0<-12,12,0.1>-EQ agudos (dB)
 
 in_pin:none
 out_pin:Salida L
@@ -113,7 +122,7 @@ options:gfx_hz=60 no_meter maxmem=4194304
 @init
 ext_noinit = 1;
 gfx_ext_retina = 1;
-NPARAMS = 99; PRESET_SLIDER = 67; NPRESETS = 119;
+NPARAMS = 108; PRESET_SLIDER = 67; NPRESETS = 119;
 
 // ---------------------------------------------------------------- memoria
 MAXV = 16; VS = 128;                   // voces: 16 bloques de 128 (V0 se reserva mas abajo)
@@ -140,6 +149,22 @@ i = 0; loop(8,
   i += 1;
 );
 AP1N = floor(225 * RVS); AP2N = floor(556 * RVS); AP1 = alloc(AP1N + 4); AP2 = alloc(AP2N + 4);
+// 1.3: reverb nueva (Hall, o Clasica con modulacion): estereo, lineas moduladas, difusion por canal; un solo bloque
+// para poder limpiarlo al cambiar de camino
+RHB = alloc(8); RHN = alloc(8); RHW = alloc(8); RHZ = alloc(8); RHG = alloc(8); RHD = alloc(8); RHO = alloc(8);
+RHP = alloc(8); RHF = alloc(8);
+RVM0 = memtop;
+i = 0; loop(8,
+  RHN[i] = floor((i == 0 ? 2203 : i == 1 ? 2687 : i == 2 ? 3109 : i == 3 ? 3557 : i == 4 ? 4007 : i == 5 ? 4493 : i == 6 ? 5011 : 5527) * RVS) + floor(40 * RVS) + 8;
+  RHB[i] = alloc(RHN[i]);
+  RHP[i] = i / 8; RHF[i] = 8 * (0.11 + 0.093 * i) / srate;        // fases y velocidades (0.11..0.76 Hz, a tasa de 8)
+  i += 1;
+);
+HL1 = alloc(floor(260 * RVS) + 4); HL2 = alloc(floor(730 * RVS) + 4);
+HR1 = alloc(floor(260 * RVS) + 4); HR2 = alloc(floor(730 * RVS) + 4);
+RVMN = memtop - RVM0;
+PDN = ceil(0.26 * srate) + 4; PDL = alloc(PDN); PDR = alloc(PDN);   // pre-delay
+EQC = alloc(16); EQS = alloc(16);                                   // EQ final: 3 biquads (coef. y estados L/R)
 V0 = alloc(MAXV * VS);
 
 // ---------------------------------------------------------------- utilidades
@@ -151,7 +176,7 @@ function sat(x) ( x = clamp(x, -3, 3); x * (27 + x * x) / (27 + 9 * x * x); );
 
 function sset(i, v)
 (
-  i <= 50 ? i <= 25 ? i <= 13 ? i <= 7 ? i <= 4 ? i <= 2 ? i <= 1 ? ( slider1 = v; slider_automate(slider1); ) : ( slider2 = v; slider_automate(slider2); ) : i <= 3 ? ( slider3 = v; slider_automate(slider3); ) : ( slider4 = v; slider_automate(slider4); ) : i <= 6 ? i <= 5 ? ( slider5 = v; slider_automate(slider5); ) : ( slider6 = v; slider_automate(slider6); ) : ( slider7 = v; slider_automate(slider7); ) : i <= 10 ? i <= 9 ? i <= 8 ? ( slider8 = v; slider_automate(slider8); ) : ( slider9 = v; slider_automate(slider9); ) : ( slider10 = v; slider_automate(slider10); ) : i <= 12 ? i <= 11 ? ( slider11 = v; slider_automate(slider11); ) : ( slider12 = v; slider_automate(slider12); ) : ( slider13 = v; slider_automate(slider13); ) : i <= 19 ? i <= 16 ? i <= 15 ? i <= 14 ? ( slider14 = v; slider_automate(slider14); ) : ( slider15 = v; slider_automate(slider15); ) : ( slider16 = v; slider_automate(slider16); ) : i <= 18 ? i <= 17 ? ( slider17 = v; slider_automate(slider17); ) : ( slider18 = v; slider_automate(slider18); ) : ( slider19 = v; slider_automate(slider19); ) : i <= 22 ? i <= 21 ? i <= 20 ? ( slider20 = v; slider_automate(slider20); ) : ( slider21 = v; slider_automate(slider21); ) : ( slider22 = v; slider_automate(slider22); ) : i <= 24 ? i <= 23 ? ( slider23 = v; slider_automate(slider23); ) : ( slider24 = v; slider_automate(slider24); ) : ( slider25 = v; slider_automate(slider25); ) : i <= 38 ? i <= 32 ? i <= 29 ? i <= 27 ? i <= 26 ? ( slider26 = v; slider_automate(slider26); ) : ( slider27 = v; slider_automate(slider27); ) : i <= 28 ? ( slider28 = v; slider_automate(slider28); ) : ( slider29 = v; slider_automate(slider29); ) : i <= 31 ? i <= 30 ? ( slider30 = v; slider_automate(slider30); ) : ( slider31 = v; slider_automate(slider31); ) : ( slider32 = v; slider_automate(slider32); ) : i <= 35 ? i <= 34 ? i <= 33 ? ( slider33 = v; slider_automate(slider33); ) : ( slider34 = v; slider_automate(slider34); ) : ( slider35 = v; slider_automate(slider35); ) : i <= 37 ? i <= 36 ? ( slider36 = v; slider_automate(slider36); ) : ( slider37 = v; slider_automate(slider37); ) : ( slider38 = v; slider_automate(slider38); ) : i <= 44 ? i <= 41 ? i <= 40 ? i <= 39 ? ( slider39 = v; slider_automate(slider39); ) : ( slider40 = v; slider_automate(slider40); ) : ( slider41 = v; slider_automate(slider41); ) : i <= 43 ? i <= 42 ? ( slider42 = v; slider_automate(slider42); ) : ( slider43 = v; slider_automate(slider43); ) : ( slider44 = v; slider_automate(slider44); ) : i <= 47 ? i <= 46 ? i <= 45 ? ( slider45 = v; slider_automate(slider45); ) : ( slider46 = v; slider_automate(slider46); ) : ( slider47 = v; slider_automate(slider47); ) : i <= 49 ? i <= 48 ? ( slider48 = v; slider_automate(slider48); ) : ( slider49 = v; slider_automate(slider49); ) : ( slider50 = v; slider_automate(slider50); ) : i <= 75 ? i <= 63 ? i <= 57 ? i <= 54 ? i <= 52 ? i <= 51 ? ( slider51 = v; slider_automate(slider51); ) : ( slider52 = v; slider_automate(slider52); ) : i <= 53 ? ( slider53 = v; slider_automate(slider53); ) : ( slider54 = v; slider_automate(slider54); ) : i <= 56 ? i <= 55 ? ( slider55 = v; slider_automate(slider55); ) : ( slider56 = v; slider_automate(slider56); ) : ( slider57 = v; slider_automate(slider57); ) : i <= 60 ? i <= 59 ? i <= 58 ? ( slider58 = v; slider_automate(slider58); ) : ( slider59 = v; slider_automate(slider59); ) : ( slider60 = v; slider_automate(slider60); ) : i <= 62 ? i <= 61 ? ( slider61 = v; slider_automate(slider61); ) : ( slider62 = v; slider_automate(slider62); ) : ( slider63 = v; slider_automate(slider63); ) : i <= 69 ? i <= 66 ? i <= 65 ? i <= 64 ? ( slider64 = v; slider_automate(slider64); ) : ( slider65 = v; slider_automate(slider65); ) : ( slider66 = v; slider_automate(slider66); ) : i <= 68 ? i <= 67 ? ( slider67 = v; slider_automate(slider67); ) : ( slider68 = v; slider_automate(slider68); ) : ( slider69 = v; slider_automate(slider69); ) : i <= 72 ? i <= 71 ? i <= 70 ? ( slider70 = v; slider_automate(slider70); ) : ( slider71 = v; slider_automate(slider71); ) : ( slider72 = v; slider_automate(slider72); ) : i <= 74 ? i <= 73 ? ( slider73 = v; slider_automate(slider73); ) : ( slider74 = v; slider_automate(slider74); ) : ( slider75 = v; slider_automate(slider75); ) : i <= 87 ? i <= 81 ? i <= 78 ? i <= 77 ? i <= 76 ? ( slider76 = v; slider_automate(slider76); ) : ( slider77 = v; slider_automate(slider77); ) : ( slider78 = v; slider_automate(slider78); ) : i <= 80 ? i <= 79 ? ( slider79 = v; slider_automate(slider79); ) : ( slider80 = v; slider_automate(slider80); ) : ( slider81 = v; slider_automate(slider81); ) : i <= 84 ? i <= 83 ? i <= 82 ? ( slider82 = v; slider_automate(slider82); ) : ( slider83 = v; slider_automate(slider83); ) : ( slider84 = v; slider_automate(slider84); ) : i <= 86 ? i <= 85 ? ( slider85 = v; slider_automate(slider85); ) : ( slider86 = v; slider_automate(slider86); ) : ( slider87 = v; slider_automate(slider87); ) : i <= 93 ? i <= 90 ? i <= 89 ? i <= 88 ? ( slider88 = v; slider_automate(slider88); ) : ( slider89 = v; slider_automate(slider89); ) : ( slider90 = v; slider_automate(slider90); ) : i <= 92 ? i <= 91 ? ( slider91 = v; slider_automate(slider91); ) : ( slider92 = v; slider_automate(slider92); ) : ( slider93 = v; slider_automate(slider93); ) : i <= 96 ? i <= 95 ? i <= 94 ? ( slider94 = v; slider_automate(slider94); ) : ( slider95 = v; slider_automate(slider95); ) : ( slider96 = v; slider_automate(slider96); ) : i <= 98 ? i <= 97 ? ( slider97 = v; slider_automate(slider97); ) : ( slider98 = v; slider_automate(slider98); ) : ( slider99 = v; slider_automate(slider99); );
+  i <= 54 ? i <= 27 ? i <= 14 ? i <= 7 ? i <= 4 ? i <= 2 ? i <= 1 ? ( slider1 = v; slider_automate(slider1); ) : ( slider2 = v; slider_automate(slider2); ) : i <= 3 ? ( slider3 = v; slider_automate(slider3); ) : ( slider4 = v; slider_automate(slider4); ) : i <= 6 ? i <= 5 ? ( slider5 = v; slider_automate(slider5); ) : ( slider6 = v; slider_automate(slider6); ) : ( slider7 = v; slider_automate(slider7); ) : i <= 11 ? i <= 9 ? i <= 8 ? ( slider8 = v; slider_automate(slider8); ) : ( slider9 = v; slider_automate(slider9); ) : i <= 10 ? ( slider10 = v; slider_automate(slider10); ) : ( slider11 = v; slider_automate(slider11); ) : i <= 13 ? i <= 12 ? ( slider12 = v; slider_automate(slider12); ) : ( slider13 = v; slider_automate(slider13); ) : ( slider14 = v; slider_automate(slider14); ) : i <= 21 ? i <= 18 ? i <= 16 ? i <= 15 ? ( slider15 = v; slider_automate(slider15); ) : ( slider16 = v; slider_automate(slider16); ) : i <= 17 ? ( slider17 = v; slider_automate(slider17); ) : ( slider18 = v; slider_automate(slider18); ) : i <= 20 ? i <= 19 ? ( slider19 = v; slider_automate(slider19); ) : ( slider20 = v; slider_automate(slider20); ) : ( slider21 = v; slider_automate(slider21); ) : i <= 24 ? i <= 23 ? i <= 22 ? ( slider22 = v; slider_automate(slider22); ) : ( slider23 = v; slider_automate(slider23); ) : ( slider24 = v; slider_automate(slider24); ) : i <= 26 ? i <= 25 ? ( slider25 = v; slider_automate(slider25); ) : ( slider26 = v; slider_automate(slider26); ) : ( slider27 = v; slider_automate(slider27); ) : i <= 41 ? i <= 34 ? i <= 31 ? i <= 29 ? i <= 28 ? ( slider28 = v; slider_automate(slider28); ) : ( slider29 = v; slider_automate(slider29); ) : i <= 30 ? ( slider30 = v; slider_automate(slider30); ) : ( slider31 = v; slider_automate(slider31); ) : i <= 33 ? i <= 32 ? ( slider32 = v; slider_automate(slider32); ) : ( slider33 = v; slider_automate(slider33); ) : ( slider34 = v; slider_automate(slider34); ) : i <= 38 ? i <= 36 ? i <= 35 ? ( slider35 = v; slider_automate(slider35); ) : ( slider36 = v; slider_automate(slider36); ) : i <= 37 ? ( slider37 = v; slider_automate(slider37); ) : ( slider38 = v; slider_automate(slider38); ) : i <= 40 ? i <= 39 ? ( slider39 = v; slider_automate(slider39); ) : ( slider40 = v; slider_automate(slider40); ) : ( slider41 = v; slider_automate(slider41); ) : i <= 48 ? i <= 45 ? i <= 43 ? i <= 42 ? ( slider42 = v; slider_automate(slider42); ) : ( slider43 = v; slider_automate(slider43); ) : i <= 44 ? ( slider44 = v; slider_automate(slider44); ) : ( slider45 = v; slider_automate(slider45); ) : i <= 47 ? i <= 46 ? ( slider46 = v; slider_automate(slider46); ) : ( slider47 = v; slider_automate(slider47); ) : ( slider48 = v; slider_automate(slider48); ) : i <= 51 ? i <= 50 ? i <= 49 ? ( slider49 = v; slider_automate(slider49); ) : ( slider50 = v; slider_automate(slider50); ) : ( slider51 = v; slider_automate(slider51); ) : i <= 53 ? i <= 52 ? ( slider52 = v; slider_automate(slider52); ) : ( slider53 = v; slider_automate(slider53); ) : ( slider54 = v; slider_automate(slider54); ) : i <= 81 ? i <= 68 ? i <= 61 ? i <= 58 ? i <= 56 ? i <= 55 ? ( slider55 = v; slider_automate(slider55); ) : ( slider56 = v; slider_automate(slider56); ) : i <= 57 ? ( slider57 = v; slider_automate(slider57); ) : ( slider58 = v; slider_automate(slider58); ) : i <= 60 ? i <= 59 ? ( slider59 = v; slider_automate(slider59); ) : ( slider60 = v; slider_automate(slider60); ) : ( slider61 = v; slider_automate(slider61); ) : i <= 65 ? i <= 63 ? i <= 62 ? ( slider62 = v; slider_automate(slider62); ) : ( slider63 = v; slider_automate(slider63); ) : i <= 64 ? ( slider64 = v; slider_automate(slider64); ) : ( slider65 = v; slider_automate(slider65); ) : i <= 67 ? i <= 66 ? ( slider66 = v; slider_automate(slider66); ) : ( slider67 = v; slider_automate(slider67); ) : ( slider68 = v; slider_automate(slider68); ) : i <= 75 ? i <= 72 ? i <= 70 ? i <= 69 ? ( slider69 = v; slider_automate(slider69); ) : ( slider70 = v; slider_automate(slider70); ) : i <= 71 ? ( slider71 = v; slider_automate(slider71); ) : ( slider72 = v; slider_automate(slider72); ) : i <= 74 ? i <= 73 ? ( slider73 = v; slider_automate(slider73); ) : ( slider74 = v; slider_automate(slider74); ) : ( slider75 = v; slider_automate(slider75); ) : i <= 78 ? i <= 77 ? i <= 76 ? ( slider76 = v; slider_automate(slider76); ) : ( slider77 = v; slider_automate(slider77); ) : ( slider78 = v; slider_automate(slider78); ) : i <= 80 ? i <= 79 ? ( slider79 = v; slider_automate(slider79); ) : ( slider80 = v; slider_automate(slider80); ) : ( slider81 = v; slider_automate(slider81); ) : i <= 95 ? i <= 88 ? i <= 85 ? i <= 83 ? i <= 82 ? ( slider82 = v; slider_automate(slider82); ) : ( slider83 = v; slider_automate(slider83); ) : i <= 84 ? ( slider84 = v; slider_automate(slider84); ) : ( slider85 = v; slider_automate(slider85); ) : i <= 87 ? i <= 86 ? ( slider86 = v; slider_automate(slider86); ) : ( slider87 = v; slider_automate(slider87); ) : ( slider88 = v; slider_automate(slider88); ) : i <= 92 ? i <= 90 ? i <= 89 ? ( slider89 = v; slider_automate(slider89); ) : ( slider90 = v; slider_automate(slider90); ) : i <= 91 ? ( slider91 = v; slider_automate(slider91); ) : ( slider92 = v; slider_automate(slider92); ) : i <= 94 ? i <= 93 ? ( slider93 = v; slider_automate(slider93); ) : ( slider94 = v; slider_automate(slider94); ) : ( slider95 = v; slider_automate(slider95); ) : i <= 102 ? i <= 99 ? i <= 97 ? i <= 96 ? ( slider96 = v; slider_automate(slider96); ) : ( slider97 = v; slider_automate(slider97); ) : i <= 98 ? ( slider98 = v; slider_automate(slider98); ) : ( slider99 = v; slider_automate(slider99); ) : i <= 101 ? i <= 100 ? ( slider100 = v; slider_automate(slider100); ) : ( slider101 = v; slider_automate(slider101); ) : ( slider102 = v; slider_automate(slider102); ) : i <= 105 ? i <= 104 ? i <= 103 ? ( slider103 = v; slider_automate(slider103); ) : ( slider104 = v; slider_automate(slider104); ) : ( slider105 = v; slider_automate(slider105); ) : i <= 107 ? i <= 106 ? ( slider106 = v; slider_automate(slider106); ) : ( slider107 = v; slider_automate(slider107); ) : ( slider108 = v; slider_automate(slider108); );
 );
 
 function ptable_init()
@@ -253,11 +278,20 @@ function ptable_init()
   PMIN[97] = -12; PMAX[97] = 12; PDEF[97] = 0; PSTEP[97] = 0.1; PUNIT[97] = 6; PCUR[97] = 0;
   PMIN[98] = 0; PMAX[98] = 1; PDEF[98] = 0; PSTEP[98] = 1; PUNIT[98] = 8; PCUR[98] = 0;
   PMIN[99] = 0; PMAX[99] = 24; PDEF[99] = 0; PSTEP[99] = 0.1; PUNIT[99] = 6; PCUR[99] = 0;
+  PMIN[100] = 0; PMAX[100] = 1; PDEF[100] = 0; PSTEP[100] = 1; PUNIT[100] = 8; PCUR[100] = 0;
+  PMIN[101] = 0; PMAX[101] = 1; PDEF[101] = 0; PSTEP[101] = 1; PUNIT[101] = 8; PCUR[101] = 0;
+  PMIN[102] = 0; PMAX[102] = 1; PDEF[102] = 0; PSTEP[102] = 1; PUNIT[102] = 8; PCUR[102] = 0;
+  PMIN[103] = 0; PMAX[103] = 250; PDEF[103] = 0; PSTEP[103] = 0.1; PUNIT[103] = 3; PCUR[103] = 2;
+  PMIN[104] = 1000; PMAX[104] = 18000; PDEF[104] = 6500; PSTEP[104] = 1; PUNIT[104] = 2; PCUR[104] = 1;
+  PMIN[105] = 0; PMAX[105] = 100; PDEF[105] = 0; PSTEP[105] = 0.1; PUNIT[105] = 1; PCUR[105] = 0;
+  PMIN[106] = 20; PMAX[106] = 1000; PDEF[106] = 20; PSTEP[106] = 1; PUNIT[106] = 2; PCUR[106] = 1;
+  PMIN[107] = -12; PMAX[107] = 12; PDEF[107] = 0; PSTEP[107] = 0.1; PUNIT[107] = 6; PCUR[107] = 0;
+  PMIN[108] = -12; PMAX[108] = 12; PDEF[108] = 0; PSTEP[108] = 0.1; PUNIT[108] = 6; PCUR[108] = 0;
 );
 
 function load_defaults()
 (
-  sset(1, 0); sset(2, 8); sset(3, 0); sset(4, 2); sset(5, 2); sset(6, 0); sset(7, 0); sset(8, 0); sset(9, 80); sset(10, 50); sset(11, 1); sset(12, 25); sset(13, 2); sset(14, 0); sset(15, 0); sset(16, 7); sset(17, 0); sset(18, 50); sset(19, 1); sset(20, 25); sset(21, 0); sset(22, 0); sset(23, 0); sset(24, 0); sset(25, 0); sset(26, 70); sset(27, 0); sset(28, 6000); sset(29, 0); sset(30, 0); sset(31, 0); sset(32, 0); sset(33, 0); sset(34, 2); sset(35, 400); sset(36, 100); sset(37, 250); sset(38, 50); sset(39, 1); sset(40, 400); sset(41, 0); sset(42, 300); sset(43, 0); sset(44, 0); sset(45, 5); sset(46, 0); sset(47, 0); sset(48, 0); sset(49, 0); sset(50, 1); sset(51, 0.5); sset(52, 0); sset(53, 1); sset(54, 0); sset(55, 0); sset(56, 40); sset(57, 0); sset(58, 0); sset(59, 0); sset(60, 0.6); sset(61, 0); sset(62, 3); sset(63, 35); sset(64, 0); sset(65, 2); sset(66, 0); sset(69, 1); sset(70, 400); sset(71, 0); sset(72, 300); sset(73, 0); sset(74, 0); sset(75, 0); sset(76, 0); sset(77, 0); sset(78, 0); sset(79, 0); sset(80, 0); sset(81, 0); sset(82, 0); sset(83, 0); sset(84, 0); sset(85, 0); sset(86, 0); sset(87, 0); sset(88, 0); sset(89, 0); sset(90, 0); sset(91, 0); sset(92, 0); sset(93, 0); sset(94, 0); sset(95, -72); sset(96, 0); sset(97, 0); sset(98, 0); sset(99, 0);
+  sset(1, 0); sset(2, 8); sset(3, 0); sset(4, 2); sset(5, 2); sset(6, 0); sset(7, 0); sset(8, 0); sset(9, 80); sset(10, 50); sset(11, 1); sset(12, 25); sset(13, 2); sset(14, 0); sset(15, 0); sset(16, 7); sset(17, 0); sset(18, 50); sset(19, 1); sset(20, 25); sset(21, 0); sset(22, 0); sset(23, 0); sset(24, 0); sset(25, 0); sset(26, 70); sset(27, 0); sset(28, 6000); sset(29, 0); sset(30, 0); sset(31, 0); sset(32, 0); sset(33, 0); sset(34, 2); sset(35, 400); sset(36, 100); sset(37, 250); sset(38, 50); sset(39, 1); sset(40, 400); sset(41, 0); sset(42, 300); sset(43, 0); sset(44, 0); sset(45, 5); sset(46, 0); sset(47, 0); sset(48, 0); sset(49, 0); sset(50, 1); sset(51, 0.5); sset(52, 0); sset(53, 1); sset(54, 0); sset(55, 0); sset(56, 40); sset(57, 0); sset(58, 0); sset(59, 0); sset(60, 0.6); sset(61, 0); sset(62, 3); sset(63, 35); sset(64, 0); sset(65, 2); sset(66, 0); sset(69, 1); sset(70, 400); sset(71, 0); sset(72, 300); sset(73, 0); sset(74, 0); sset(75, 0); sset(76, 0); sset(77, 0); sset(78, 0); sset(79, 0); sset(80, 0); sset(81, 0); sset(82, 0); sset(83, 0); sset(84, 0); sset(85, 0); sset(86, 0); sset(87, 0); sset(88, 0); sset(89, 0); sset(90, 0); sset(91, 0); sset(92, 0); sset(93, 0); sset(94, 0); sset(95, -72); sset(96, 0); sset(97, 0); sset(98, 0); sset(99, 0); sset(100, 0); sset(101, 0); sset(102, 0); sset(103, 0); sset(104, 6500); sset(105, 0); sset(106, 20); sset(107, 0); sset(108, 0);
 );
 
 // figuras (duracion en negras)
@@ -300,12 +334,16 @@ function lfo_val(s, ph, sh) local(t2)
 );
 
 // unisono: afinacion (razon) y ganancias L/R de cada voz; potencia constante y 1/sqrt(n)
-function uni(R, L, G, n, det) local(i, pos, pan, a, nrm)
+// estilo Supersaw (1.3): las copias no quedan parejas sino juntas al centro y abiertas en los extremos (tabla del
+// JP-8000 con 7 voces, curva ^1.5 con menos); el batido deja de ser periodico y suena mas grueso
+function uni(R, L, G, n, det) local(i, pos, pd, pan, a, nrm)
 (
   nrm = 1 / sqrt(n); i = 0;
   loop(n,
     pos = n > 1 ? -1 + 2 * i / (n - 1) : 0;
-    R[i] = 2 ^ (det / 100 * 50 * pos / 1200);
+    pd = !UST ? pos : n == 7 ? ( i == 0 ? -1 : i == 1 ? -0.5716 : i == 2 ? -0.1774 : i == 3 ? 0 : i == 4 ? 0.1810 : i == 5 ? 0.5650 : 0.9766 )
+                    : sign(pos) * abs(pos) ^ 1.5;
+    R[i] = 2 ^ (det / 100 * 50 * pd / 1200);
     pan = n > 1 ? SPREAD * pos * (i % 2 ? -1 : 1) : 0;
     a = (pan + 1) * $pi / 4; L[i] = cos(a) * 1.41421356 * nrm; G[i] = sin(a) * 1.41421356 * nrm;
     i += 1;
@@ -336,6 +374,22 @@ function venv(vb) local(m)
   );
 );
 
+// EQ final (1.3): biquads RBJ en forma transpuesta II; c = b0 b1 b2 a1 a2 (normalizados), s = z1 z2
+function bq_set(c, b0, b1, b2, a0, a1, a2) ( c[0] = b0 / a0; c[1] = b1 / a0; c[2] = b2 / a0; c[3] = a1 / a0; c[4] = a2 / a0; );
+function bq(x, c, s) local(y) ( y = c[0] * x + s[0]; s[0] = c[1] * x - c[3] * y + s[1]; s[1] = c[2] * x - c[4] * y; y; );
+// t: 0 pasa-altos (Q 0.707), 1 estante de graves, 2 estante de agudos (S = 1); g en dB
+function eq_coef(c, t, f, g) local(w, cs, sn, al, A, sa)
+(
+  w = 2 * $pi * min(f, srate * 0.45) / srate; cs = cos(w); sn = sin(w);
+  t == 0 ? ( al = sn / 1.41421356; bq_set(c, (1 + cs) / 2, -(1 + cs), (1 + cs) / 2, 1 + al, -2 * cs, 1 - al); ) : (
+    A = 10 ^ (g / 40); al = sn / 2 * 1.41421356; sa = 2 * sqrt(A) * al;
+    t == 1 ? bq_set(c, A * ((A + 1) - (A - 1) * cs + sa), 2 * A * ((A - 1) - (A + 1) * cs), A * ((A + 1) - (A - 1) * cs - sa),
+                       (A + 1) + (A - 1) * cs + sa, -2 * ((A - 1) + (A + 1) * cs), (A + 1) + (A - 1) * cs - sa)
+           : bq_set(c, A * ((A + 1) + (A - 1) * cs + sa), -2 * A * ((A - 1) + (A + 1) * cs), A * ((A + 1) + (A - 1) * cs - sa),
+                       (A + 1) - (A - 1) * cs + sa, 2 * ((A - 1) - (A + 1) * cs), (A + 1) - (A - 1) * cs - sa);
+  );
+);
+
 function update_params() local(i, t)
 (
   MODE = slider1; NV = slider2; GLIDE = slider3; BEND_R = slider4;
@@ -343,7 +397,7 @@ function update_params() local(i, t)
   W2 = slider13; O2_OFF = slider14 * 12 + slider15 + slider16 / 100; L2 = slider17 / 100; PW2B = slider18 / 100; N2 = slider19;
   SUBL = slider21 / 100; SUBW = slider22; NOIL = slider23 / 100;
   FM_A = slider24 / 100; E2_FM = slider25 / 100; FM_MAX = 5 / (2 * $pi);
-  SPREAD = slider26 / 100;
+  SPREAD = slider26 / 100; UST = slider100;
   FT = slider27; CUT = slider28; KRES = 1.41421356 * (1 - 0.985 * slider29 / 100);
   DRV = 10 ^ (slider30 / 20); DRVC = 1 / sqrt(DRV);
   E2_CUT = slider31 / 100 * 8; KT = slider32 / 100; VCUT = slider33 / 100;
@@ -388,7 +442,26 @@ function update_params() local(i, t)
   LVOL = (LD1 == 2 && LA1 != 0) || (LD2 == 2 && LA2 != 0);
   LPAN = (LD1 == 4 && LA1 != 0) || (LD2 == 4 && LA2 != 0);
   i = 0; loop(8, RVG[i] = 10 ^ (-3 * RVLEN[i] / (RT * srate)); i += 1; );
-  RVD = 1 - exp(-2 * $pi * 6500 / srate); RVH = 1 - exp(-2 * $pi * 150 / srate);
+  RVD = 1 - exp(-2 * $pi * slider104 / srate); RVH = 1 - exp(-2 * $pi * 150 / srate);    // 1.3: brillo (6500 = 1.2)
+  // 1.3: chorus ensemble, reverb nueva, pre-delay, EQ final
+  CHENS = slider101;
+  RTYPE = slider102; RPRE = floor(slider103 * srate / 1000 + 0.5); RMOD = slider105 / 100;
+  RNEW = RTYPE || RMOD > 0;
+  RNEW != last_rnew ? ( memset(RVM0, 0, RVMN); i = 0; loop(8, RHW[i] = 0; RHZ[i] = 0; i += 1; ); rh_l = rh_r = 0; last_rnew = RNEW; );
+  // largos de la reverb nueva: Hall (46..115 ms) o los de la Clasica; modulacion hasta 40 muestras (Hall) o 16
+  i = 0;
+  loop(8,
+    RHD[i] = RTYPE ? RHN[i] - floor(40 * RVS) - 8
+                   : floor((i == 0 ? 1031 : i == 1 ? 1327 : i == 2 ? 1523 : i == 3 ? 1789 : i == 4 ? 2053 : i == 5 ? 2311 : i == 6 ? 2617 : 2903) * RVS);
+    RHG[i] = 10 ^ (-3 * RHD[i] / (RT * srate));
+    i += 1;
+  );
+  RMD = RMOD * (RTYPE ? 18 : 7) * RVS;
+  RHL1 = floor((RTYPE ? 241 : 225) * RVS); RHL2 = floor((RTYPE ? 683 : 556) * RVS);
+  RHR1 = floor((RTYPE ? 263 : 239) * RVS); RHR2 = floor((RTYPE ? 719 : 587) * RVS);
+  RDIF = RTYPE ? 0.7 : 0.6;
+  EQH = slider106 > 20.5; EQLS = abs(slider107) > 0.05; EQHS = abs(slider108) > 0.05;
+  EQH ? eq_coef(EQC, 0, slider106, 0); EQLS ? eq_coef(EQC + 5, 1, 200, slider107); EQHS ? eq_coef(EQC + 10, 2, 5000, slider108);
   DLP = 1 - exp(-2 * $pi * 5000 / srate); DHP = 1 - exp(-2 * $pi * 120 / srate);
   update_tempo();
 );
@@ -748,7 +821,7 @@ LPAN ? ( a_l *= G_PL; a_r *= G_PR; );
 DIST ? ( a_l = sat(a_l * DG) * DGC; a_r = sat(a_r * DG) * DGC; );
 
 // chorus (tipo Juno: dos lineas moduladas en contrafase)
-CHM > 0 ? (
+CHM > 0 && !CHENS ? (
   chph += CHV / srate; chph >= 1 ? chph -= 1;
   a_t = 4 * abs(chph - 0.5) - 1;
   CHBL[chw] = a_l; CHBR[chw] = a_r;
@@ -756,6 +829,23 @@ CHM > 0 ? (
   a_cr = rdb(CHBR, CHN, chw, (0.0070 - 0.0025 * a_t) * srate);
   (chw += 1) >= CHN ? chw = 0;
   a_l += (a_cl - a_l) * CHM * 0.5; a_r += (a_cr - a_r) * CHM * 0.5;
+);
+// ensemble (1.3, tipo string machine): 3 lineas por canal a 120 grados, cada una con un barrido lento y un vibrato
+// rapido (x9); el canal R va corrido 60 grados. Senos de las 6 fases por rotacion (4 trig por muestra)
+CHM > 0 && CHENS ? (
+  chph += CHV / srate; chph >= 1 ? chph -= 1;
+  chf += CHV * 9.17 / srate; chf >= 1 ? chf -= 1;
+  a_s = sin(2 * $pi * chph); a_c = cos(2 * $pi * chph); a_fs = sin(2 * $pi * chf); a_fc = cos(2 * $pi * chf);
+  CHBL[chw] = a_l; CHBR[chw] = a_r;
+  a_ed = 0.0085 * srate; a_ea = 0.0025 * srate; a_ef = 0.00022 * srate;
+  a_cl = rdb(CHBL, CHN, chw, a_ed + a_ea * a_s + a_ef * a_fs)
+       + rdb(CHBL, CHN, chw, a_ed + a_ea * (-0.5 * a_s + 0.8660254 * a_c) + a_ef * (-0.5 * a_fs + 0.8660254 * a_fc))
+       + rdb(CHBL, CHN, chw, a_ed + a_ea * (-0.5 * a_s - 0.8660254 * a_c) + a_ef * (-0.5 * a_fs - 0.8660254 * a_fc));
+  a_cr = rdb(CHBR, CHN, chw, a_ed + a_ea * (0.5 * a_s + 0.8660254 * a_c) + a_ef * (0.5 * a_fs + 0.8660254 * a_fc))
+       + rdb(CHBR, CHN, chw, a_ed - a_ea * a_s - a_ef * a_fs)
+       + rdb(CHBR, CHN, chw, a_ed + a_ea * (0.5 * a_s - 0.8660254 * a_c) + a_ef * (0.5 * a_fs - 0.8660254 * a_fc));
+  (chw += 1) >= CHN ? chw = 0;
+  a_l += (a_cl * 0.85 - a_l) * CHM * 0.5; a_r += (a_cr * 0.85 - a_r) * CHM * 0.5;
 );
 
 // delay ping-pong a tempo (se suma a la senal)
@@ -771,8 +861,14 @@ DMIX > 0 ? (
 );
 
 // reverb (FDN de 8 lineas, matriz de Householder)
-RMIX > 0 ? (
-  a_x = (a_l + a_r) * 0.5; rv_hs += (a_x - rv_hs) * RVH; a_x -= rv_hs;
+// pre-delay (1.3): solo lo que entra a la reverb
+a_pl = a_l; a_pr = a_r;
+RMIX > 0 && RPRE > 0 ? (
+  PDL[pdw] = a_l; PDR[pdw] = a_r; a_i = pdw - RPRE; a_i < 0 ? a_i += PDN; a_pl = PDL[a_i]; a_pr = PDR[a_i];
+  (pdw += 1) >= PDN ? pdw = 0;
+);
+RMIX > 0 && !RNEW ? (
+  a_x = (a_pl + a_pr) * 0.5; rv_hs += (a_x - rv_hs) * RVH; a_x -= rv_hs;
   a_x = apf(apf(a_x, AP1, AP1N, 0.6), AP2, AP2N, 0.6);
   a_rsum = 0; a_i = 0;
   loop(8, a_bb = RVB[a_i]; a_y = a_bb[RVW[a_i]]; a_z = RVZ[a_i] + RVD * (a_y - RVZ[a_i]); RVZ[a_i] = a_z; YS[a_i] = a_z; a_rsum += a_z; a_i += 1; );
@@ -782,6 +878,32 @@ RMIX > 0 ? (
   a_l += (YS[0] + YS[2] + YS[4] + YS[6]) * 0.5 * RMIX;
   a_r += (YS[1] + YS[3] + YS[5] + YS[7]) * 0.5 * RMIX;
 );
+// reverb nueva (1.3): entrada estereo (L a las lineas pares, R a las impares), difusion por canal, lineas moduladas
+// (lectura Hermite; la modulacion se recalcula cada 8 muestras) y salidas con signos alternados (mas ancha)
+RMIX > 0 && RNEW ? (
+  rh_l += (a_pl - rh_l) * RVH; a_xl = a_pl - rh_l;
+  rh_r += (a_pr - rh_r) * RVH; a_xr = a_pr - rh_r;
+  a_xl = apf(apf(a_xl, HL1, RHL1, RDIF), HL2, RHL2, RDIF);
+  a_xr = apf(apf(a_xr, HR1, RHR1, RDIF), HR2, RHR2, RDIF);
+  (rmc -= 1) <= 0 ? (
+    rmc = 8; a_i = 0;
+    loop(8, RHP[a_i] += RHF[a_i]; RHP[a_i] >= 1 ? RHP[a_i] -= 1; RHO[a_i] = RHD[a_i] - RMD * (1 + sin(2 * $pi * RHP[a_i])); a_i += 1; );
+  );
+  a_rsum = 0; a_i = 0;
+  loop(8, a_y = rdb(RHB[a_i], RHN[a_i], RHW[a_i], RHO[a_i]); a_z = RHZ[a_i] + RVD * (a_y - RHZ[a_i]); RHZ[a_i] = a_z;
+    YS[a_i] = a_z; a_rsum += a_z; a_i += 1; );
+  a_rsum *= 0.25; a_i = 0;
+  loop(8, a_bb = RHB[a_i]; a_w = RHW[a_i];
+    a_bb[a_w] = (YS[a_i] - a_rsum) * RHG[a_i] + (a_i & 1 ? a_xr : a_xl) * (a_i & 2 ? -0.5 : 0.5);
+    (a_w += 1) >= RHN[a_i] ? a_w = 0; RHW[a_i] = a_w; a_i += 1; );
+  a_l += (YS[0] - YS[2] + YS[4] - YS[6]) * 0.5 * RMIX;
+  a_r += (YS[1] - YS[3] + YS[5] - YS[7]) * 0.5 * RMIX;
+);
+
+// EQ final (1.3)
+EQH ? ( a_l = bq(a_l, EQC, EQS); a_r = bq(a_r, EQC, EQS + 2); );
+EQLS ? ( a_l = bq(a_l, EQC + 5, EQS + 4); a_r = bq(a_r, EQC + 5, EQS + 6); );
+EQHS ? ( a_l = bq(a_l, EQC + 10, EQS + 8); a_r = bq(a_r, EQC + 10, EQS + 10); );
 
 spl0 = a_l * VOLG; spl1 = a_r * VOLG;
 
@@ -959,9 +1081,10 @@ function val_str(s) local(v, u)
   (s >= 75 && s <= 90 && (s - 75) % 3 == 0) ? mod_amt_str(slider(s - 1), v) :
   (s == 45 && slider46) ? strcpy(#v, fig_name(slider46)) :
   (s == 51 && slider52) ? strcpy(#v, fig_name(slider52)) :
-  (s == 21 || s == 23 || s == 24 || s == 58 || s == 59 || s == 61 || s == 64) && v < 0.05 ? strcpy(#v, "Apagado") :
+  (s == 21 || s == 23 || s == 24 || s == 58 || s == 59 || s == 61 || s == 64 || s == 103 || s == 105) && v < 0.05 ? strcpy(#v, "Apagado") :
+  s == 106 && v <= 20.5 ? strcpy(#v, "Apagado") :
   u == 1 ? ( PMIN[s] < 0 ? ( abs(v) < 0.05 ? strcpy(#v, "0 %") : sprintf(#v, "%+.0f %%", v); ) : sprintf(#v, "%.0f %%", v); ) :
-  u == 2 ? ( s == 28 ? fmt_f(#v, v) : sprintf(#v, v < 10 ? "%.2f Hz" : "%.1f Hz", v); ) :
+  u == 2 ? ( (s == 28 || s == 104 || s == 106) ? fmt_f(#v, v) : sprintf(#v, v < 10 ? "%.2f Hz" : "%.1f Hz", v); ) :
   u == 3 ? fmt_ms(#v, v) :
   u == 4 ? ( abs(v) < 0.05 ? strcpy(#v, "0 st") : sprintf(#v, PSTEP[s] < 1 ? "%+.1f st" : "%+d st", v); ) :
   u == 5 ? ( abs(v) < 0.05 ? strcpy(#v, "0 c") : sprintf(#v, "%+.0f c", v); ) :
@@ -1043,9 +1166,18 @@ function hint_for(id)
   id == 96 ? strcpy(#hint, "Teclado a tiempos: 100 % = cada octava sobre C4 las envolventes duran la mitad (agudas mas cortas).") :
   id == 97 ? strcpy(#hint, "Teclado a volumen: dB por octava desde C4. Negativo = las agudas suenan mas bajo.") :
   id == 99 ? strcpy(#hint, "Ganancia de salida: hasta +24 dB extra (una voz de seno al 100 % sale a -8 dB).") :
+  id == 103 ? strcpy(#hint, "Pre-delay: espera antes de que empiece la reverb. 20-60 ms despega la voz o el sinte de la sala.") :
+  id == 104 ? strcpy(#hint, "Brillo de la reverb: arriba de esta frecuencia la cola se apaga. Bajo = vintage y oscuro, alto = brillante.") :
+  id == 105 ? strcpy(#hint, "Modulacion de la reverb: mueve las lineas para que la cola no suene metalica (tipo chorus en la cola).") :
+  id == 106 ? strcpy(#hint, "EQ final, corte de graves: limpia lo que hay debajo (12 dB/oct). Al minimo = apagado.") :
+  id == 107 ? strcpy(#hint, "EQ final, graves: estante en 200 Hz. Sube cuerpo o quita barro.") :
+  id == 108 ? strcpy(#hint, "EQ final, agudos: estante en 5 kHz. Mas aire o mas oscuro.") :
+  id == 223 ? strcpy(#hint, "Chorus: Juno (dos lineas, suave) o Ensemble (tres lineas con vibrato, ancho de string machine).") :
+  id == 224 ? strcpy(#hint, "Reverb: Clasica (la de siempre) o Hall (estereo, mas grande y difusa, con lineas largas).") :
+  id == 225 ? strcpy(#hint, "Unisono Supersaw: reparte las copias como el JP-8000 (juntas al centro, abiertas afuera). Mas grueso.") :
   id == 221 ? strcpy(#hint, "One-shot: ignora el note-off; la nota se suelta sola al terminar el decaimiento del Amp (kalimba, golpes).") :
   id == 222 ? strcpy(#hint, "Curva de velocidad: Nube (potencia, perilla en %) o RS5k (perilla = volumen a velocidad minima, en dB).") :
-  (id == 302 || id == 303) ? strcpy(#hint, "Paginas: SINTE (osciladores, filtro, envolventes, LFO, efectos) y MOD (env 3, teclado, velocidad, matriz).") :
+  (id == 302 || id == 303 || id == 306) ? strcpy(#hint, "Paginas: SINTE (osciladores, filtro, envolventes, LFO, efectos), MOD (env 3, teclado, velocidad, matriz) y FX (chorus, delay, reverb, EQ).") :
   id == 300 ? strcpy(#hint, "Biblioteca de presets: 808, bajos, plucks, keys, pads, cuerdas y vientos, leads, campanas, arps, texturas y FX. Guarda los tuyos con el + de REAPER.") :
   (id == 304 || id == 305) ? strcpy(#hint, "Preset anterior / siguiente de la biblioteca.") :
   id == 301 ? strcpy(#hint, "Modo: Poly (acordes), Mono (una nota, glide siempre) o Legato (glide solo si las notas se pisan, sin reatacar).") :
@@ -1125,7 +1257,10 @@ lb && !last_lb ? (
   hover_id == 300 ? menu_presets() :
   hover_id == 304 ? load_preset(CUR_PRESET <= 1 ? NPRESETS : CUR_PRESET - 1) :
   hover_id == 305 ? load_preset(CUR_PRESET >= NPRESETS ? 1 : CUR_PRESET + 1) :
-  hover_id == 302 ? PAGE = 0 : hover_id == 303 ? PAGE = 1 :
+  hover_id == 302 ? PAGE = 0 : hover_id == 303 ? PAGE = 1 : hover_id == 306 ? PAGE = 2 :
+  hover_id == 223 ? ( sset(101, !slider101); upd = 1; ) :
+  hover_id == 224 ? ( sset(102, !slider102); upd = 1; ) :
+  hover_id == 225 ? ( sset(100, !slider100); upd = 1; ) :
   hover_id == 221 ? ( sset(98, !slider98); upd = 1; ) :
   hover_id == 222 ? ( sset(94, !slider94); upd = 1; ) :
   (hover_id >= 700 && hover_id <= 705) ? ( _s = 73 + 3 * (hover_id - 700); _r = menu_list(3, 8, slider(_s)); _r > 0 ? ( sset(_s, _r - 1); upd = 1; ); ) :
@@ -1177,7 +1312,8 @@ CUR_PRESET > 0 ? strcpy(#s, preset_name(CUR_PRESET)) : strcpy(#s, "Presets");
 dropdown(300, _x, _y, 194 * SC, _h, "", #s);
 button(304, _x + 198 * SC, _y, 24 * SC, _h, "<", 0); button(305, _x + 226 * SC, _y, 24 * SC, _h, ">", 0); _x += 258 * SC;
 dropdown(301, _x, _y, 140 * SC, _h, "Modo", mode_name(slider1)); _x += 148 * SC;
-button(302, _x, _y, 64 * SC, _h, "SINTE", PAGE == 0); button(303, _x + 68 * SC, _y, 64 * SC, _h, "MOD", PAGE == 1);
+button(302, _x, _y, 54 * SC, _h, "SINTE", PAGE == 0); button(303, _x + 58 * SC, _y, 54 * SC, _h, "MOD", PAGE == 1);
+button(306, _x + 116 * SC, _y, 54 * SC, _h, "FX", PAGE == 2);
 fnt(2); gfx_set(0.55, 0.58, 0.65, 1);
 sprintf(#s, "%d / %d voces", NACT, slider1 ? 1 : slider2); text_r(#s, WW - 230 * SC, _y, 90 * SC, _h);
 LASTN >= 0 ? ( note_str(#n, LASTN); fnt(6); gfx_set(0.62, 0.80, 1.0, 1); text_r(#n, WW - 128 * SC, _y, 110 * SC, _h); );
@@ -1329,6 +1465,7 @@ loop(2,
 );
 _w = SW[2]; sec(_x, _y, _w, RH, "MEZCLA", 2);
 button(220, _x + _w - 8 * SC - 64 * SC, _y + 5 * SC, 64 * SC, 17 * SC, slider22 ? "Sub: Cuad." : "Sub: Seno", 0);
+button(225, _x + _w - 8 * SC - 136 * SC, _y + 5 * SC, 68 * SC, 17 * SC, "Supersaw", slider100);
 _kx = _x + (_w - 5 * KS) * 0.5 + KS * 0.5; _ky = krow(_y);
 pknob(21, _kx, _ky, KRAD, "Sub", 1); _kx += KS;
 pknob(23, _kx, _ky, KRAD, "Ruido", 1); _kx += KS;
@@ -1403,7 +1540,7 @@ _kx = _x + (_w - 3 * KS) * 0.5 + KS * 0.5;
 pknob(57, _kx, _ky, KRAD, "Afinacion", 1); _kx += KS;
 pknob(66, _kx, _ky, KRAD, "Volumen", 1); _kx += KS;
 pknob(99, _kx, _ky, KRAD, "Ganancia", 1);
-) : (
+) : PAGE == 1 ? (
 // ======== pagina MOD: ENV 3, TECLADO, VELOCIDAD / MATRIZ
 SW[0] = 5 * KS + 16 * SC; SW[1] = 2 * KS + 16 * SC; SW[2] = 3 * KS + 16 * SC; row_layout(3);
 _x = 14 * SC; _y = r1y; _ky = krow(_y);
@@ -1440,6 +1577,46 @@ loop(6,
   setcol(1); pknob(75 + 3 * _k, _mcx + _cw - KS * 0.5 - 6 * SC, _mcy + _ch * 0.5 + 2 * SC, KRAD, "Cantidad", slider(73 + 3 * _k) > 0);
   _k += 1;
 );
+) : (
+// ======== pagina FX: DISTORSION, CHORUS, DELAY / REVERB / EQ FINAL, SALIDA
+SW[0] = 2 * KS + 16 * SC; SW[1] = 4 * KS + 16 * SC; SW[2] = 4 * KS + 16 * SC; row_layout(3);
+_x = 14 * SC; _y = r1y; _ky = krow(_y);
+_w = SW[0]; sec(_x, _y, _w, RH, "DISTORSION", 9);
+_kx = _x + _w * 0.5; pknob(58, _kx, _ky, KRAD, "Cantidad", 1);
+_x += _w + GAP; _w = SW[1]; sec(_x, _y, _w, RH, "CHORUS", 6);
+button(223, _x + _w - 8 * SC - 76 * SC, _y + 5 * SC, 76 * SC, 17 * SC, slider101 ? "Ensemble" : "Juno", slider101);
+_kx = _x + (_w - 2 * KS) * 0.5 + KS * 0.5;
+pknob(59, _kx, _ky, KRAD, "Cantidad", 1); _kx += KS;
+pknob(60, _kx, _ky, KRAD, "Velocidad", slider59 > 0);
+_x += _w + GAP; _w = SW[2]; sec(_x, _y, _w, RH, "DELAY", 5);
+_kx = _x + (_w - 3 * KS) * 0.5 + KS * 0.5;
+pknob(61, _kx, _ky, KRAD, "Cantidad", 1); _kx += KS;
+pknob(62, _kx, _ky, KRAD, "Tiempo", slider61 > 0); _kx += KS;
+pknob(63, _kx, _ky, KRAD, "Feedback", slider61 > 0);
+// fila 2: REVERB
+SW[0] = 7 * KS + 16 * SC; row_layout(1);
+_x = 14 * SC; _y = r2y; _ky = krow(_y);
+_w = SW[0]; sec(_x, _y, _w, RH, "REVERB", 1);
+button(224, _x + _w - 8 * SC - 76 * SC, _y + 5 * SC, 76 * SC, 17 * SC, slider102 ? "Hall" : "Clasica", slider102);
+_kx = _x + (_w - 5 * KS) * 0.5 + KS * 0.5;
+pknob(64, _kx, _ky, KRAD, "Cantidad", 1); _kx += KS;
+pknob(65, _kx, _ky, KRAD, "Tamano", slider64 > 0); _kx += KS;
+pknob(103, _kx, _ky, KRAD, "Pre-delay", slider64 > 0); _kx += KS;
+pknob(104, _kx, _ky, KRAD, "Brillo", slider64 > 0); _kx += KS;
+pknob(105, _kx, _ky, KRAD, "Modulacion", slider64 > 0);
+// fila 3: EQ FINAL, SALIDA
+SW[0] = 4 * KS + 16 * SC; SW[1] = 3 * KS + 16 * SC; row_layout(2);
+_x = 14 * SC; _y = r3y; _ky = krow(_y);
+_w = SW[0]; sec(_x, _y, _w, RH, "EQ FINAL", 3);
+_kx = _x + (_w - 3 * KS) * 0.5 + KS * 0.5;
+pknob(106, _kx, _ky, KRAD, "Corte graves", 1); _kx += KS;
+pknob(107, _kx, _ky, KRAD, "Graves", 1); _kx += KS;
+pknob(108, _kx, _ky, KRAD, "Agudos", 1);
+_x += _w + GAP; _w = SW[1]; sec(_x, _y, _w, RH, "SALIDA", 10);
+_kx = _x + (_w - 3 * KS) * 0.5 + KS * 0.5;
+pknob(57, _kx, _ky, KRAD, "Afinacion", 1); _kx += KS;
+pknob(66, _kx, _ky, KRAD, "Volumen", 1); _kx += KS;
+pknob(99, _kx, _ky, KRAD, "Ganancia", 1);
 );
 
 // ---- teclado en pantalla

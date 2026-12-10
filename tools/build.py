@@ -108,6 +108,18 @@ SPEC2 += [
     ("Disparo", 0, 0, 1, 1, None, "Normal,One-shot", 8, 0),                    # 98
     ("Ganancia de salida (dB)", 0, 0, 24, 0.1, None, None, 6, 0),              # 99
 ]
+# 1.3: motor de efectos. Los defectos dejan el sonido de la 1.2 tal cual (mismo camino de código).
+SPEC2 += [
+    ("Unisono estilo", 0, 0, 1, 1, None, "Parejo,Supersaw", 8, 0),              # 100
+    ("Chorus modo", 0, 0, 1, 1, None, "Juno,Ensemble", 8, 0),                   # 101
+    ("Reverb tipo", 0, 0, 1, 1, None, "Clasica,Hall", 8, 0),                    # 102
+    ("Reverb pre-delay (ms)", 0, 0, 250, 0.1, None, None, 3, 2),               # 103
+    ("Reverb brillo (Hz)", 6500, 1000, 18000, 1, 5000, None, 2, 1),           # 104
+    ("Reverb modulacion (%)", 0, 0, 100, 0.1, None, None, 1, 0),               # 105
+    ("EQ corte de graves (Hz)", 20, 20, 1000, 1, 150, None, 2, 1),            # 106 (20 = apagado)
+    ("EQ graves (dB)", 0, -12, 12, 0.1, None, None, 6, 0),                     # 107
+    ("EQ agudos (dB)", 0, -12, 12, 0.1, None, None, 6, 0),                     # 108
+]
 FIRST2 = READOUT_SLIDER + 1
 LAST = FIRST2 + len(SPEC2) - 1
 ALL = list(enumerate(SPEC, 1)) + list(enumerate(SPEC2, FIRST2))
