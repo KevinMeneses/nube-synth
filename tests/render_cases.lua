@@ -1,5 +1,5 @@
 -- Carga Nube Synth en una pestaña nueva, renderiza cada caso (item MIDI) y cierra la pestaña.
--- Uso: REAPER -nonewinst tests/render_cases.lua   (escribe tests/out/*.wav y tests/out/log.txt)
+-- Uso: tests/run.sh (REAPER propio con -newinst; escribe tests/out/*.wav y tests/out/log.txt)
 -- Para correr solo algunos casos: patrones Lua separados por espacios en tests/out/only.txt (REAPER no ve las variables de la terminal).
 local ROOT = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 local OUT = ROOT .. "/out"
