@@ -120,6 +120,11 @@ SPEC2 += [
     ("EQ graves (dB)", 0, -12, 12, 0.1, None, None, 6, 0),                     # 107
     ("EQ agudos (dB)", 0, -12, 12, 0.1, None, None, 6, 0),                     # 108
 ]
+# 1.4: posicion de la rueda de modulacion, para verla, moverla con el mouse y que se guarde con el proyecto.
+SPEC2 += [
+    ("Rueda (posicion) (%)", 0, 0, 100, 0.1, None, None, 1, 0),                # 109
+]
+WHEEL = 109                       # cargar un preset no la mueve: es del que toca, no del sonido
 FIRST2 = READOUT_SLIDER + 1
 LAST = FIRST2 + len(SPEC2) - 1
 ALL = list(enumerate(SPEC, 1)) + list(enumerate(SPEC2, FIRST2))
@@ -226,7 +231,7 @@ def ptable():
 
 
 def defaults():
-    body = " ".join(f"sset({i}, {num(d)});" for i, (_, d, *_r) in ALL)
+    body = " ".join(f"sset({i}, {num(d)});" for i, (_, d, *_r) in ALL if i != WHEEL)
     return f"function load_defaults()\n(\n  {body}\n);"
 
 

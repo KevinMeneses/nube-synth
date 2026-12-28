@@ -2,7 +2,7 @@ desc:Nube Synth - sintetizador (2 osc con unisono, sub, ruido, FM, filtro, 3 env
 //tags: synth instrument polysynth subtractive supersaw 808 pad pluck lead fm modulation-matrix
 //author: Kev Meneses + Claude (Claude Code)
 //license: GPL-3.0-or-later
-//version: 1.3.0
+//version: 1.4.0
 
 slider1:0<0,2,1{Poly,Mono,Legato}>-Modo
 slider2:8<1,16,1>-Voces
@@ -112,6 +112,7 @@ slider105:0<0,100,0.1>-Reverb modulacion (%)
 slider106:20<20,1000,1:log=150>-EQ corte de graves (Hz)
 slider107:0<-12,12,0.1>-EQ graves (dB)
 slider108:0<-12,12,0.1>-EQ agudos (dB)
+slider109:0<0,100,0.1>-Rueda (posicion) (%)
 
 in_pin:none
 out_pin:Salida L
@@ -122,7 +123,7 @@ options:gfx_hz=60 no_meter maxmem=4194304
 @init
 ext_noinit = 1;
 gfx_ext_retina = 1;
-NPARAMS = 108; PRESET_SLIDER = 67; NPRESETS = 179;
+NPARAMS = 109; PRESET_SLIDER = 67; NPRESETS = 179;
 
 // ---------------------------------------------------------------- memoria
 MAXV = 16; VS = 128;                   // voces: 16 bloques de 128 (V0 se reserva mas abajo)
@@ -176,7 +177,7 @@ function sat(x) ( x = clamp(x, -3, 3); x * (27 + x * x) / (27 + 9 * x * x); );
 
 function sset(i, v)
 (
-  i <= 54 ? i <= 27 ? i <= 14 ? i <= 7 ? i <= 4 ? i <= 2 ? i <= 1 ? ( slider1 = v; slider_automate(slider1); ) : ( slider2 = v; slider_automate(slider2); ) : i <= 3 ? ( slider3 = v; slider_automate(slider3); ) : ( slider4 = v; slider_automate(slider4); ) : i <= 6 ? i <= 5 ? ( slider5 = v; slider_automate(slider5); ) : ( slider6 = v; slider_automate(slider6); ) : ( slider7 = v; slider_automate(slider7); ) : i <= 11 ? i <= 9 ? i <= 8 ? ( slider8 = v; slider_automate(slider8); ) : ( slider9 = v; slider_automate(slider9); ) : i <= 10 ? ( slider10 = v; slider_automate(slider10); ) : ( slider11 = v; slider_automate(slider11); ) : i <= 13 ? i <= 12 ? ( slider12 = v; slider_automate(slider12); ) : ( slider13 = v; slider_automate(slider13); ) : ( slider14 = v; slider_automate(slider14); ) : i <= 21 ? i <= 18 ? i <= 16 ? i <= 15 ? ( slider15 = v; slider_automate(slider15); ) : ( slider16 = v; slider_automate(slider16); ) : i <= 17 ? ( slider17 = v; slider_automate(slider17); ) : ( slider18 = v; slider_automate(slider18); ) : i <= 20 ? i <= 19 ? ( slider19 = v; slider_automate(slider19); ) : ( slider20 = v; slider_automate(slider20); ) : ( slider21 = v; slider_automate(slider21); ) : i <= 24 ? i <= 23 ? i <= 22 ? ( slider22 = v; slider_automate(slider22); ) : ( slider23 = v; slider_automate(slider23); ) : ( slider24 = v; slider_automate(slider24); ) : i <= 26 ? i <= 25 ? ( slider25 = v; slider_automate(slider25); ) : ( slider26 = v; slider_automate(slider26); ) : ( slider27 = v; slider_automate(slider27); ) : i <= 41 ? i <= 34 ? i <= 31 ? i <= 29 ? i <= 28 ? ( slider28 = v; slider_automate(slider28); ) : ( slider29 = v; slider_automate(slider29); ) : i <= 30 ? ( slider30 = v; slider_automate(slider30); ) : ( slider31 = v; slider_automate(slider31); ) : i <= 33 ? i <= 32 ? ( slider32 = v; slider_automate(slider32); ) : ( slider33 = v; slider_automate(slider33); ) : ( slider34 = v; slider_automate(slider34); ) : i <= 38 ? i <= 36 ? i <= 35 ? ( slider35 = v; slider_automate(slider35); ) : ( slider36 = v; slider_automate(slider36); ) : i <= 37 ? ( slider37 = v; slider_automate(slider37); ) : ( slider38 = v; slider_automate(slider38); ) : i <= 40 ? i <= 39 ? ( slider39 = v; slider_automate(slider39); ) : ( slider40 = v; slider_automate(slider40); ) : ( slider41 = v; slider_automate(slider41); ) : i <= 48 ? i <= 45 ? i <= 43 ? i <= 42 ? ( slider42 = v; slider_automate(slider42); ) : ( slider43 = v; slider_automate(slider43); ) : i <= 44 ? ( slider44 = v; slider_automate(slider44); ) : ( slider45 = v; slider_automate(slider45); ) : i <= 47 ? i <= 46 ? ( slider46 = v; slider_automate(slider46); ) : ( slider47 = v; slider_automate(slider47); ) : ( slider48 = v; slider_automate(slider48); ) : i <= 51 ? i <= 50 ? i <= 49 ? ( slider49 = v; slider_automate(slider49); ) : ( slider50 = v; slider_automate(slider50); ) : ( slider51 = v; slider_automate(slider51); ) : i <= 53 ? i <= 52 ? ( slider52 = v; slider_automate(slider52); ) : ( slider53 = v; slider_automate(slider53); ) : ( slider54 = v; slider_automate(slider54); ) : i <= 81 ? i <= 68 ? i <= 61 ? i <= 58 ? i <= 56 ? i <= 55 ? ( slider55 = v; slider_automate(slider55); ) : ( slider56 = v; slider_automate(slider56); ) : i <= 57 ? ( slider57 = v; slider_automate(slider57); ) : ( slider58 = v; slider_automate(slider58); ) : i <= 60 ? i <= 59 ? ( slider59 = v; slider_automate(slider59); ) : ( slider60 = v; slider_automate(slider60); ) : ( slider61 = v; slider_automate(slider61); ) : i <= 65 ? i <= 63 ? i <= 62 ? ( slider62 = v; slider_automate(slider62); ) : ( slider63 = v; slider_automate(slider63); ) : i <= 64 ? ( slider64 = v; slider_automate(slider64); ) : ( slider65 = v; slider_automate(slider65); ) : i <= 67 ? i <= 66 ? ( slider66 = v; slider_automate(slider66); ) : ( slider67 = v; slider_automate(slider67); ) : ( slider68 = v; slider_automate(slider68); ) : i <= 75 ? i <= 72 ? i <= 70 ? i <= 69 ? ( slider69 = v; slider_automate(slider69); ) : ( slider70 = v; slider_automate(slider70); ) : i <= 71 ? ( slider71 = v; slider_automate(slider71); ) : ( slider72 = v; slider_automate(slider72); ) : i <= 74 ? i <= 73 ? ( slider73 = v; slider_automate(slider73); ) : ( slider74 = v; slider_automate(slider74); ) : ( slider75 = v; slider_automate(slider75); ) : i <= 78 ? i <= 77 ? i <= 76 ? ( slider76 = v; slider_automate(slider76); ) : ( slider77 = v; slider_automate(slider77); ) : ( slider78 = v; slider_automate(slider78); ) : i <= 80 ? i <= 79 ? ( slider79 = v; slider_automate(slider79); ) : ( slider80 = v; slider_automate(slider80); ) : ( slider81 = v; slider_automate(slider81); ) : i <= 95 ? i <= 88 ? i <= 85 ? i <= 83 ? i <= 82 ? ( slider82 = v; slider_automate(slider82); ) : ( slider83 = v; slider_automate(slider83); ) : i <= 84 ? ( slider84 = v; slider_automate(slider84); ) : ( slider85 = v; slider_automate(slider85); ) : i <= 87 ? i <= 86 ? ( slider86 = v; slider_automate(slider86); ) : ( slider87 = v; slider_automate(slider87); ) : ( slider88 = v; slider_automate(slider88); ) : i <= 92 ? i <= 90 ? i <= 89 ? ( slider89 = v; slider_automate(slider89); ) : ( slider90 = v; slider_automate(slider90); ) : i <= 91 ? ( slider91 = v; slider_automate(slider91); ) : ( slider92 = v; slider_automate(slider92); ) : i <= 94 ? i <= 93 ? ( slider93 = v; slider_automate(slider93); ) : ( slider94 = v; slider_automate(slider94); ) : ( slider95 = v; slider_automate(slider95); ) : i <= 102 ? i <= 99 ? i <= 97 ? i <= 96 ? ( slider96 = v; slider_automate(slider96); ) : ( slider97 = v; slider_automate(slider97); ) : i <= 98 ? ( slider98 = v; slider_automate(slider98); ) : ( slider99 = v; slider_automate(slider99); ) : i <= 101 ? i <= 100 ? ( slider100 = v; slider_automate(slider100); ) : ( slider101 = v; slider_automate(slider101); ) : ( slider102 = v; slider_automate(slider102); ) : i <= 105 ? i <= 104 ? i <= 103 ? ( slider103 = v; slider_automate(slider103); ) : ( slider104 = v; slider_automate(slider104); ) : ( slider105 = v; slider_automate(slider105); ) : i <= 107 ? i <= 106 ? ( slider106 = v; slider_automate(slider106); ) : ( slider107 = v; slider_automate(slider107); ) : ( slider108 = v; slider_automate(slider108); );
+  i <= 55 ? i <= 28 ? i <= 14 ? i <= 7 ? i <= 4 ? i <= 2 ? i <= 1 ? ( slider1 = v; slider_automate(slider1); ) : ( slider2 = v; slider_automate(slider2); ) : i <= 3 ? ( slider3 = v; slider_automate(slider3); ) : ( slider4 = v; slider_automate(slider4); ) : i <= 6 ? i <= 5 ? ( slider5 = v; slider_automate(slider5); ) : ( slider6 = v; slider_automate(slider6); ) : ( slider7 = v; slider_automate(slider7); ) : i <= 11 ? i <= 9 ? i <= 8 ? ( slider8 = v; slider_automate(slider8); ) : ( slider9 = v; slider_automate(slider9); ) : i <= 10 ? ( slider10 = v; slider_automate(slider10); ) : ( slider11 = v; slider_automate(slider11); ) : i <= 13 ? i <= 12 ? ( slider12 = v; slider_automate(slider12); ) : ( slider13 = v; slider_automate(slider13); ) : ( slider14 = v; slider_automate(slider14); ) : i <= 21 ? i <= 18 ? i <= 16 ? i <= 15 ? ( slider15 = v; slider_automate(slider15); ) : ( slider16 = v; slider_automate(slider16); ) : i <= 17 ? ( slider17 = v; slider_automate(slider17); ) : ( slider18 = v; slider_automate(slider18); ) : i <= 20 ? i <= 19 ? ( slider19 = v; slider_automate(slider19); ) : ( slider20 = v; slider_automate(slider20); ) : ( slider21 = v; slider_automate(slider21); ) : i <= 25 ? i <= 23 ? i <= 22 ? ( slider22 = v; slider_automate(slider22); ) : ( slider23 = v; slider_automate(slider23); ) : i <= 24 ? ( slider24 = v; slider_automate(slider24); ) : ( slider25 = v; slider_automate(slider25); ) : i <= 27 ? i <= 26 ? ( slider26 = v; slider_automate(slider26); ) : ( slider27 = v; slider_automate(slider27); ) : ( slider28 = v; slider_automate(slider28); ) : i <= 42 ? i <= 35 ? i <= 32 ? i <= 30 ? i <= 29 ? ( slider29 = v; slider_automate(slider29); ) : ( slider30 = v; slider_automate(slider30); ) : i <= 31 ? ( slider31 = v; slider_automate(slider31); ) : ( slider32 = v; slider_automate(slider32); ) : i <= 34 ? i <= 33 ? ( slider33 = v; slider_automate(slider33); ) : ( slider34 = v; slider_automate(slider34); ) : ( slider35 = v; slider_automate(slider35); ) : i <= 39 ? i <= 37 ? i <= 36 ? ( slider36 = v; slider_automate(slider36); ) : ( slider37 = v; slider_automate(slider37); ) : i <= 38 ? ( slider38 = v; slider_automate(slider38); ) : ( slider39 = v; slider_automate(slider39); ) : i <= 41 ? i <= 40 ? ( slider40 = v; slider_automate(slider40); ) : ( slider41 = v; slider_automate(slider41); ) : ( slider42 = v; slider_automate(slider42); ) : i <= 49 ? i <= 46 ? i <= 44 ? i <= 43 ? ( slider43 = v; slider_automate(slider43); ) : ( slider44 = v; slider_automate(slider44); ) : i <= 45 ? ( slider45 = v; slider_automate(slider45); ) : ( slider46 = v; slider_automate(slider46); ) : i <= 48 ? i <= 47 ? ( slider47 = v; slider_automate(slider47); ) : ( slider48 = v; slider_automate(slider48); ) : ( slider49 = v; slider_automate(slider49); ) : i <= 52 ? i <= 51 ? i <= 50 ? ( slider50 = v; slider_automate(slider50); ) : ( slider51 = v; slider_automate(slider51); ) : ( slider52 = v; slider_automate(slider52); ) : i <= 54 ? i <= 53 ? ( slider53 = v; slider_automate(slider53); ) : ( slider54 = v; slider_automate(slider54); ) : ( slider55 = v; slider_automate(slider55); ) : i <= 82 ? i <= 69 ? i <= 62 ? i <= 59 ? i <= 57 ? i <= 56 ? ( slider56 = v; slider_automate(slider56); ) : ( slider57 = v; slider_automate(slider57); ) : i <= 58 ? ( slider58 = v; slider_automate(slider58); ) : ( slider59 = v; slider_automate(slider59); ) : i <= 61 ? i <= 60 ? ( slider60 = v; slider_automate(slider60); ) : ( slider61 = v; slider_automate(slider61); ) : ( slider62 = v; slider_automate(slider62); ) : i <= 66 ? i <= 64 ? i <= 63 ? ( slider63 = v; slider_automate(slider63); ) : ( slider64 = v; slider_automate(slider64); ) : i <= 65 ? ( slider65 = v; slider_automate(slider65); ) : ( slider66 = v; slider_automate(slider66); ) : i <= 68 ? i <= 67 ? ( slider67 = v; slider_automate(slider67); ) : ( slider68 = v; slider_automate(slider68); ) : ( slider69 = v; slider_automate(slider69); ) : i <= 76 ? i <= 73 ? i <= 71 ? i <= 70 ? ( slider70 = v; slider_automate(slider70); ) : ( slider71 = v; slider_automate(slider71); ) : i <= 72 ? ( slider72 = v; slider_automate(slider72); ) : ( slider73 = v; slider_automate(slider73); ) : i <= 75 ? i <= 74 ? ( slider74 = v; slider_automate(slider74); ) : ( slider75 = v; slider_automate(slider75); ) : ( slider76 = v; slider_automate(slider76); ) : i <= 79 ? i <= 78 ? i <= 77 ? ( slider77 = v; slider_automate(slider77); ) : ( slider78 = v; slider_automate(slider78); ) : ( slider79 = v; slider_automate(slider79); ) : i <= 81 ? i <= 80 ? ( slider80 = v; slider_automate(slider80); ) : ( slider81 = v; slider_automate(slider81); ) : ( slider82 = v; slider_automate(slider82); ) : i <= 96 ? i <= 89 ? i <= 86 ? i <= 84 ? i <= 83 ? ( slider83 = v; slider_automate(slider83); ) : ( slider84 = v; slider_automate(slider84); ) : i <= 85 ? ( slider85 = v; slider_automate(slider85); ) : ( slider86 = v; slider_automate(slider86); ) : i <= 88 ? i <= 87 ? ( slider87 = v; slider_automate(slider87); ) : ( slider88 = v; slider_automate(slider88); ) : ( slider89 = v; slider_automate(slider89); ) : i <= 93 ? i <= 91 ? i <= 90 ? ( slider90 = v; slider_automate(slider90); ) : ( slider91 = v; slider_automate(slider91); ) : i <= 92 ? ( slider92 = v; slider_automate(slider92); ) : ( slider93 = v; slider_automate(slider93); ) : i <= 95 ? i <= 94 ? ( slider94 = v; slider_automate(slider94); ) : ( slider95 = v; slider_automate(slider95); ) : ( slider96 = v; slider_automate(slider96); ) : i <= 103 ? i <= 100 ? i <= 98 ? i <= 97 ? ( slider97 = v; slider_automate(slider97); ) : ( slider98 = v; slider_automate(slider98); ) : i <= 99 ? ( slider99 = v; slider_automate(slider99); ) : ( slider100 = v; slider_automate(slider100); ) : i <= 102 ? i <= 101 ? ( slider101 = v; slider_automate(slider101); ) : ( slider102 = v; slider_automate(slider102); ) : ( slider103 = v; slider_automate(slider103); ) : i <= 106 ? i <= 105 ? i <= 104 ? ( slider104 = v; slider_automate(slider104); ) : ( slider105 = v; slider_automate(slider105); ) : ( slider106 = v; slider_automate(slider106); ) : i <= 108 ? i <= 107 ? ( slider107 = v; slider_automate(slider107); ) : ( slider108 = v; slider_automate(slider108); ) : ( slider109 = v; slider_automate(slider109); );
 );
 
 function ptable_init()
@@ -287,6 +288,7 @@ function ptable_init()
   PMIN[106] = 20; PMAX[106] = 1000; PDEF[106] = 20; PSTEP[106] = 1; PUNIT[106] = 2; PCUR[106] = 1;
   PMIN[107] = -12; PMAX[107] = 12; PDEF[107] = 0; PSTEP[107] = 0.1; PUNIT[107] = 6; PCUR[107] = 0;
   PMIN[108] = -12; PMAX[108] = 12; PDEF[108] = 0; PSTEP[108] = 0.1; PUNIT[108] = 6; PCUR[108] = 0;
+  PMIN[109] = 0; PMAX[109] = 100; PDEF[109] = 0; PSTEP[109] = 0.1; PUNIT[109] = 1; PCUR[109] = 0;
 );
 
 function load_defaults()
@@ -409,6 +411,9 @@ function update_params() local(i, t)
   LS1 = slider44; LD1 = slider47; LA1 = slider48 / 100; LRT1 = slider49;
   LS2 = slider50; LD2 = slider53; LA2 = slider54 / 100; LRT2 = slider55;
   VIBC = slider56 / 100; TUNE = slider57 / 100;
+  // rueda (1.4): el CC1 escribe MW exacto y deja la posicion en slider109; aqui solo entra lo que venga de otro lado
+  // (mouse, automatizacion, proyecto guardado)
+  slider109 != MWS ? ( MWS = slider109; MW = slider109 / 100; );
   DIST = slider58 > 0.05; DG = 10 ^ (slider58 * 0.3 / 20); DGC = 1 / sqrt(DG);
   CHM = slider59 / 100; CHV = slider60;
   DMIX = slider61 / 100; DFB = slider63 / 100;
@@ -607,7 +612,7 @@ function midi_ev(m1, m2, m3) local(s, b)
   (s == 0x90 && m3 > 0) ? note_on(m2, m3) :
   (s == 0x80 || s == 0x90) ? note_off(m2) :
   s == 0xB0 ? (
-    m2 == 1 ? MW = m3 / 127 :
+    m2 == 1 ? ( MW = m3 / 127; MWS = slider109 = MW * 100; mw_new = 1; ) :
     m2 == 64 ? ( PEDAL = m3 >= 64; !PEDAL ? pedal_up(); ) :
     m2 == 123 ? all_release() :
     m2 == 120 ? all_kill();
@@ -788,6 +793,8 @@ MODE != last_mode ? ( all_release(); last_mode = MODE; );
 
 @block
 upd ? ( upd = 0; update_params(); MODE != last_mode ? ( all_release(); last_mode = MODE; ); );
+// rueda movida por MIDI: refresca el slider sin escribir automatizacion (el movimiento ya queda como CC1 en el item)
+mw_new ? ( mw_new = 0; sliderchange(slider109); );
 tempo != last_tempo ? update_tempo();
 // LFO a tempo: fase pegada a la posicion de la cancion mientras suena (si no es "con cada nota")
 (play_state & 1) ? (
@@ -1106,8 +1113,35 @@ function mdst_name(m) ( m == 0 ? "Tono" : m == 1 ? "Corte" : m == 2 ? "FM" : m =
                         m == 5 ? "Ancho pulso" : m == 6 ? "Paneo" : m == 7 ? "Volumen" : "Tono osc 2"; );
 
 // ---------------------------------------------------------- ayudas
+// a que va la rueda: cuantos destinos tiene y el texto del k-esimo (0..) en #wd
+function wheel_n() local(i, n)
+( n = slider56 > 0; i = 0; loop(6, slider(73 + 3 * i) == 7 && slider(75 + 3 * i) != 0 ? n += 1; i += 1; ); n; );
+function wheel_dest(k) local(i, n)
+(
+  strcpy(#wd, ""); n = 0;
+  slider56 > 0 ? ( k == 0 ? sprintf(#wd, "Vibrato %.0f c", slider56); n = 1; );
+  i = 0;
+  loop(6,
+    slider(73 + 3 * i) == 7 && slider(75 + 3 * i) != 0 ? (
+      n == k ? ( mod_amt_str(slider(74 + 3 * i), slider(75 + 3 * i)); sprintf(#wd, "%s %s", mdst_name(slider(74 + 3 * i)), #v); );
+      n += 1;
+    );
+    i += 1;
+  );
+);
+function wheel_hint() local(i, n)
+(
+  n = wheel_n();
+  n == 0 ? strcpy(#hint, "Rueda de modulacion (CC1): en este sonido no mueve nada. Sube Vibrato (seccion VOZ) o elige Rueda como fuente en la pagina MOD.") : (
+    strcpy(#hint, "Rueda de modulacion (CC1), al maximo: "); i = 0;
+    loop(n, wheel_dest(i); i ? strcat(#hint, ", "); strcat(#hint, #wd); i += 1; );
+    strcat(#hint, ". Se guarda con el proyecto. Arrastra o doble clic = 0.");
+  );
+);
 function hint_for(id)
 (
+  id == 109 ? wheel_hint() :
+  id == 410 ? strcpy(#hint, "Rueda de tono (pitch bend) en vivo. Vuelve sola al centro y no se guarda; el rango es la perilla Bend.") :
   id == 2 ? strcpy(#hint, "Voces: cuantas notas pueden sonar a la vez (en Poly). Si tocas mas, se roba la mas vieja.") :
   id == 3 ? strcpy(#hint, "Glide: la nota se desliza desde la anterior. En Legato solo cuando las notas se pisan (808 con slides).") :
   id == 4 ? strcpy(#hint, "Pitch bend: cuantos semitonos sube o baja la rueda de tono del teclado MIDI.") :
@@ -1279,6 +1313,7 @@ lb && !last_lb ? (
 );
 lb && drag ? (
   _k = shift ? 0.1 : 1;
+  drag_id == 109 ? ctl_set(109, 1 - (my - whl_y) / whl_h) :      // la rueda va directo a donde esta el mouse
   (drag_id >= 1 && drag_id <= NPARAMS) ? ctl_set(drag_id, drag_n + (drag_my - my) / (200 * SC) * _k) :
   drag_id == 401 ? (
     ctl_setv(28, clamp(20 * 1000 ^ ((mx - fgx) / fgw), 20, 20000));
@@ -1743,8 +1778,30 @@ pknob(99, _kx, _ky, KRAD, "Ganancia", 1);
 );
 
 // ---- teclado en pantalla
+// ruedas: tono y modulacion, con la posicion en vivo y a que va la de modulacion
+_x = 14 * SC + 76 * SC;
+gfx_set(0.10, 0.11, 0.14, 1); frect(_x, kby, 170 * SC, KBH, 6 * SC);
+whl_y = kby + 6 * SC; whl_h = KBH - 12 * SC;
+gfx_set(0.17, 0.19, 0.24, 1); frect(_x + 7 * SC, whl_y, 14 * SC, whl_h, 4 * SC); frect(_x + 27 * SC, whl_y, 14 * SC, whl_h, 4 * SC);
+gfx_set(1, 1, 1, 0.15); gfx_line(_x + 7 * SC, whl_y + whl_h * 0.5, _x + 21 * SC, whl_y + whl_h * 0.5);
+setcol(6); acc(BEND != 0 ? 1 : 0.6); gfx_rect(_x + 7 * SC, whl_y + (whl_h - 4 * SC) * (0.5 - BEND * 0.5), 14 * SC, 4 * SC, 1);
+_nd = wheel_n(); _wv = clamp(slider109 / 100, 0, 1);
+setcol(5); acc(_nd ? 0.35 : 0.15); gfx_rect(_x + 27 * SC, whl_y + whl_h * (1 - _wv), 14 * SC, whl_h * _wv, 1);
+acc(_nd ? 1 : 0.5); gfx_rect(_x + 27 * SC, whl_y + (whl_h - 4 * SC) * (1 - _wv), 14 * SC, 4 * SC, 1);
+hover_id == 109 ? ( gfx_set(1, 1, 1, 0.25); gfx_rect(_x + 26 * SC, whl_y - 1 * SC, 16 * SC, whl_h + 2 * SC, 0); );
+_tx = _x + 48 * SC;
+fnt(2); gfx_set(0.55, 0.58, 0.65, 1); text_l("Tono", _tx, kby + 3 * SC, 13 * SC); text_l("Rueda", _tx, kby + 16 * SC, 13 * SC);
+gfx_set(0.92, 0.93, 0.96, 1);
+abs(BEND * slider4) < 0.005 ? strcpy(#s, "0 st") : sprintf(#s, "%+.2f st", BEND * slider4); text_r(#s, _tx, kby + 3 * SC, 114 * SC, 13 * SC);
+sprintf(#s, "%.0f %%", slider109); text_r(#s, _tx, kby + 16 * SC, 114 * SC, 13 * SC);
+_nd == 0 ? ( gfx_set(0.55, 0.58, 0.65, 1); text_l("no mueve nada", _tx, kby + 31 * SC, 13 * SC); ) : (
+  acc(1); wheel_dest(0); text_l(#wd, _tx, kby + 31 * SC, 13 * SC);
+  _nd == 2 ? wheel_dest(1) : _nd > 2 ? sprintf(#wd, "y %d destinos mas", _nd - 1) : strcpy(#wd, "");
+  text_l(#wd, _tx, kby + 44 * SC, 13 * SC);
+);
+hit_add(_x, kby, 24 * SC, KBH, 410); hit_add(_x + 24 * SC, kby, 146 * SC, KBH, 109);
 setcol(0);
-_kx0 = 14 * SC + 76 * SC; _kw = WW - 14 * SC - _kx0;
+_kx0 = 14 * SC + 76 * SC + 176 * SC; _kw = WW - 14 * SC - _kx0;
 gfx_set(0.10, 0.11, 0.14, 1); frect(14 * SC, kby, 70 * SC, KBH, 6 * SC);
 button(600, 20 * SC, kby + 8 * SC, 26 * SC, 20 * SC, "<", 0);
 button(601, 52 * SC, kby + 8 * SC, 26 * SC, 20 * SC, ">", 0);

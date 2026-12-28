@@ -2,7 +2,7 @@ desc:Nube Synth - sintetizador (2 osc con unisono, sub, ruido, FM, filtro, 3 env
 //tags: synth instrument polysynth subtractive supersaw 808 pad pluck lead fm modulation-matrix
 //author: Kev Meneses + Claude (Claude Code)
 //license: GPL-3.0-or-later
-//version: 1.3.0
+//version: 1.4.0
 
 //@GEN:SLIDERS@
 
@@ -188,6 +188,9 @@ function update_params() local(i, t)
   LS1 = slider44; LD1 = slider47; LA1 = slider48 / 100; LRT1 = slider49;
   LS2 = slider50; LD2 = slider53; LA2 = slider54 / 100; LRT2 = slider55;
   VIBC = slider56 / 100; TUNE = slider57 / 100;
+  // rueda (1.4): el CC1 escribe MW exacto y deja la posicion en slider109; aqui solo entra lo que venga de otro lado
+  // (mouse, automatizacion, proyecto guardado)
+  slider109 != MWS ? ( MWS = slider109; MW = slider109 / 100; );
   DIST = slider58 > 0.05; DG = 10 ^ (slider58 * 0.3 / 20); DGC = 1 / sqrt(DG);
   CHM = slider59 / 100; CHV = slider60;
   DMIX = slider61 / 100; DFB = slider63 / 100;
@@ -386,7 +389,7 @@ function midi_ev(m1, m2, m3) local(s, b)
   (s == 0x90 && m3 > 0) ? note_on(m2, m3) :
   (s == 0x80 || s == 0x90) ? note_off(m2) :
   s == 0xB0 ? (
-    m2 == 1 ? MW = m3 / 127 :
+    m2 == 1 ? ( MW = m3 / 127; MWS = slider109 = MW * 100; mw_new = 1; ) :
     m2 == 64 ? ( PEDAL = m3 >= 64; !PEDAL ? pedal_up(); ) :
     m2 == 123 ? all_release() :
     m2 == 120 ? all_kill();
@@ -558,6 +561,8 @@ MODE != last_mode ? ( all_release(); last_mode = MODE; );
 
 @block
 upd ? ( upd = 0; update_params(); MODE != last_mode ? ( all_release(); last_mode = MODE; ); );
+// rueda movida por MIDI: refresca el slider sin escribir automatizacion (el movimiento ya queda como CC1 en el item)
+mw_new ? ( mw_new = 0; sliderchange(slider109); );
 tempo != last_tempo ? update_tempo();
 // LFO a tempo: fase pegada a la posicion de la cancion mientras suena (si no es "con cada nota")
 (play_state & 1) ? (
@@ -876,8 +881,35 @@ function mdst_name(m) ( m == 0 ? "Tono" : m == 1 ? "Corte" : m == 2 ? "FM" : m =
                         m == 5 ? "Ancho pulso" : m == 6 ? "Paneo" : m == 7 ? "Volumen" : "Tono osc 2"; );
 
 // ---------------------------------------------------------- ayudas
+// a que va la rueda: cuantos destinos tiene y el texto del k-esimo (0..) en #wd
+function wheel_n() local(i, n)
+( n = slider56 > 0; i = 0; loop(6, slider(73 + 3 * i) == 7 && slider(75 + 3 * i) != 0 ? n += 1; i += 1; ); n; );
+function wheel_dest(k) local(i, n)
+(
+  strcpy(#wd, ""); n = 0;
+  slider56 > 0 ? ( k == 0 ? sprintf(#wd, "Vibrato %.0f c", slider56); n = 1; );
+  i = 0;
+  loop(6,
+    slider(73 + 3 * i) == 7 && slider(75 + 3 * i) != 0 ? (
+      n == k ? ( mod_amt_str(slider(74 + 3 * i), slider(75 + 3 * i)); sprintf(#wd, "%s %s", mdst_name(slider(74 + 3 * i)), #v); );
+      n += 1;
+    );
+    i += 1;
+  );
+);
+function wheel_hint() local(i, n)
+(
+  n = wheel_n();
+  n == 0 ? strcpy(#hint, "Rueda de modulacion (CC1): en este sonido no mueve nada. Sube Vibrato (seccion VOZ) o elige Rueda como fuente en la pagina MOD.") : (
+    strcpy(#hint, "Rueda de modulacion (CC1), al maximo: "); i = 0;
+    loop(n, wheel_dest(i); i ? strcat(#hint, ", "); strcat(#hint, #wd); i += 1; );
+    strcat(#hint, ". Se guarda con el proyecto. Arrastra o doble clic = 0.");
+  );
+);
 function hint_for(id)
 (
+  id == 109 ? wheel_hint() :
+  id == 410 ? strcpy(#hint, "Rueda de tono (pitch bend) en vivo. Vuelve sola al centro y no se guarda; el rango es la perilla Bend.") :
   id == 2 ? strcpy(#hint, "Voces: cuantas notas pueden sonar a la vez (en Poly). Si tocas mas, se roba la mas vieja.") :
   id == 3 ? strcpy(#hint, "Glide: la nota se desliza desde la anterior. En Legato solo cuando las notas se pisan (808 con slides).") :
   id == 4 ? strcpy(#hint, "Pitch bend: cuantos semitonos sube o baja la rueda de tono del teclado MIDI.") :
@@ -1043,6 +1075,7 @@ lb && !last_lb ? (
 );
 lb && drag ? (
   _k = shift ? 0.1 : 1;
+  drag_id == 109 ? ctl_set(109, 1 - (my - whl_y) / whl_h) :      // la rueda va directo a donde esta el mouse
   (drag_id >= 1 && drag_id <= NPARAMS) ? ctl_set(drag_id, drag_n + (drag_my - my) / (200 * SC) * _k) :
   drag_id == 401 ? (
     ctl_setv(28, clamp(20 * 1000 ^ ((mx - fgx) / fgw), 20, 20000));
@@ -1507,8 +1540,30 @@ pknob(99, _kx, _ky, KRAD, "Ganancia", 1);
 );
 
 // ---- teclado en pantalla
+// ruedas: tono y modulacion, con la posicion en vivo y a que va la de modulacion
+_x = 14 * SC + 76 * SC;
+gfx_set(0.10, 0.11, 0.14, 1); frect(_x, kby, 170 * SC, KBH, 6 * SC);
+whl_y = kby + 6 * SC; whl_h = KBH - 12 * SC;
+gfx_set(0.17, 0.19, 0.24, 1); frect(_x + 7 * SC, whl_y, 14 * SC, whl_h, 4 * SC); frect(_x + 27 * SC, whl_y, 14 * SC, whl_h, 4 * SC);
+gfx_set(1, 1, 1, 0.15); gfx_line(_x + 7 * SC, whl_y + whl_h * 0.5, _x + 21 * SC, whl_y + whl_h * 0.5);
+setcol(6); acc(BEND != 0 ? 1 : 0.6); gfx_rect(_x + 7 * SC, whl_y + (whl_h - 4 * SC) * (0.5 - BEND * 0.5), 14 * SC, 4 * SC, 1);
+_nd = wheel_n(); _wv = clamp(slider109 / 100, 0, 1);
+setcol(5); acc(_nd ? 0.35 : 0.15); gfx_rect(_x + 27 * SC, whl_y + whl_h * (1 - _wv), 14 * SC, whl_h * _wv, 1);
+acc(_nd ? 1 : 0.5); gfx_rect(_x + 27 * SC, whl_y + (whl_h - 4 * SC) * (1 - _wv), 14 * SC, 4 * SC, 1);
+hover_id == 109 ? ( gfx_set(1, 1, 1, 0.25); gfx_rect(_x + 26 * SC, whl_y - 1 * SC, 16 * SC, whl_h + 2 * SC, 0); );
+_tx = _x + 48 * SC;
+fnt(2); gfx_set(0.55, 0.58, 0.65, 1); text_l("Tono", _tx, kby + 3 * SC, 13 * SC); text_l("Rueda", _tx, kby + 16 * SC, 13 * SC);
+gfx_set(0.92, 0.93, 0.96, 1);
+abs(BEND * slider4) < 0.005 ? strcpy(#s, "0 st") : sprintf(#s, "%+.2f st", BEND * slider4); text_r(#s, _tx, kby + 3 * SC, 114 * SC, 13 * SC);
+sprintf(#s, "%.0f %%", slider109); text_r(#s, _tx, kby + 16 * SC, 114 * SC, 13 * SC);
+_nd == 0 ? ( gfx_set(0.55, 0.58, 0.65, 1); text_l("no mueve nada", _tx, kby + 31 * SC, 13 * SC); ) : (
+  acc(1); wheel_dest(0); text_l(#wd, _tx, kby + 31 * SC, 13 * SC);
+  _nd == 2 ? wheel_dest(1) : _nd > 2 ? sprintf(#wd, "y %d destinos mas", _nd - 1) : strcpy(#wd, "");
+  text_l(#wd, _tx, kby + 44 * SC, 13 * SC);
+);
+hit_add(_x, kby, 24 * SC, KBH, 410); hit_add(_x + 24 * SC, kby, 146 * SC, KBH, 109);
 setcol(0);
-_kx0 = 14 * SC + 76 * SC; _kw = WW - 14 * SC - _kx0;
+_kx0 = 14 * SC + 76 * SC + 176 * SC; _kw = WW - 14 * SC - _kx0;
 gfx_set(0.10, 0.11, 0.14, 1); frect(14 * SC, kby, 70 * SC, KBH, 6 * SC);
 button(600, 20 * SC, kby + 8 * SC, 26 * SC, 20 * SC, "<", 0);
 button(601, 52 * SC, kby + 8 * SC, 26 * SC, 20 * SC, ">", 0);
