@@ -8,6 +8,8 @@ A free polyphonic synthesizer (instrument) for [REAPER](https://www.reaper.fm), 
 
 2 anti-aliased oscillators (4-point polyBLEP) with up to 7-voice unison, sub, noise and FM; 24/12 dB low-pass, band-pass and high-pass filter with resonance and drive; amp + 2 mod envelopes; 2 tempo-syncable LFOs with 7 destinations; a 6-slot modulation matrix (Env 2/3, LFOs, velocity, keyboard, mod wheel → pitch, cutoff, FM, per-oscillator level, pulse width, pan, volume); keyboard → envelope times and volume, velocity → FM and envelope amounts, an RS5k-style velocity curve, one-shot mode and up to +24 dB output gain; poly / mono / legato with glide (808 slides), pitch bend, mod wheel, sustain pedal; distortion, Juno or ensemble chorus, ping-pong delay, classic or hall reverb (pre-delay, brightness, modulation) and a final EQ; on-screen keyboard and a library of 179 level-matched presets.
 
+**1.4** shows the pitch and mod wheels live next to the on-screen keyboard, with what the mod wheel is moving in the current sound (vibrato and matrix slots). The mod wheel position is now saved with the project, can be dragged with the mouse, and stays where it is when you change presets. Recorded CC1 moves still rule playback, and projects without a mod wheel render identical to 1.3.
+
 **1.3** brings a new effects engine and 60 new presets: a stereo **hall reverb** with modulated delay lines, **pre-delay**, **brightness** and **modulation** for both reverbs, an **ensemble chorus** (three lines per side with vibrato, string-machine style), a **final EQ** (low cut, low and high shelves), a **supersaw** unison spread (JP-8000 style), and a new **FX page** with live drawings of the LFOs, chorus, delay echoes, reverb tail and EQ curve. The new presets (big pads, keys and plucks, leads, 808s and basses) use all of it. With their defaults the new controls leave the sound untouched: existing projects still render identical, sample by sample.
 
 **1.2** brings the preset library: 119 sounds in 11 categories (808 and sub, basses, plucks, keys, pads, strings and winds, leads, bells and mallets, arps, textures, FX), all at the same loudness, with previous / next buttons. Existing projects still render identical to 1.0, sample by sample (`tests/compat.sh`).
@@ -20,7 +22,7 @@ into `REAPER/Effects/Nube Synth/` (on macOS `./install.sh` links it). It shows u
 
 **How it was made** — designed and built with [Claude Code](https://claude.com/claude-code). Since an AI can't
 listen, every feature is verified by rendering test cases inside REAPER and comparing them with the theory
-(`tests/run.sh`), plus mouse-driven UI tests (`tests/ui_test.py`).
+(`tests/run.sh`), plus mouse-driven UI tests (`tests/ui_run.sh`).
 
 **License** — GPL-3.0-or-later (see `LICENSE`).
 
@@ -63,6 +65,11 @@ Nube Delay y los demás Nube.
   115 ms, difusión por canal) con **pre-delay** (hasta 250 ms), **brillo** y **modulación** de las líneas (la cola deja
   de sonar metálica); **EQ final** (corte de graves 12 dB/oct, estantes de 200 Hz y 5 kHz); volumen y ganancia.
 - **Unísono Supersaw** (1.3, botón en MEZCLA): reparte las copias como el JP-8000 (juntas al centro, abiertas afuera).
+- **Ruedas a la vista** (1.4, junto al teclado en pantalla): tono (en semitonos) y modulación (0–100 %) en vivo, y a qué va
+  la de modulación en ese sonido (vibrato, ranuras de la matriz) o que no mueve nada. La posición de la de modulación **se
+  guarda con el proyecto** (slider 109, 0 por defecto), se puede arrastrar con el mouse (doble clic = 0) y no cambia al
+  cargar un preset. El CC1 grabado en el ítem sigue mandando al reproducir; hasta el primer CC1 vale la posición guardada.
+  Mover la rueda del controlador no escribe automatización.
 - **Interfaz**: tres páginas (SINTE, MOD y FX), forma de cada LFO en vivo, dibujos del chorus, de los ecos del delay, de la
   cola de la reverb y de la curva del EQ, osciloscopio, curva del filtro arrastrable (corte / resonancia) con el corte en vivo, envolventes,
   medidor, **teclado en pantalla** (más abajo en la tecla = más fuerte), ayuda de cada control en el pie.
@@ -78,7 +85,7 @@ Nube Delay y los demás Nube.
   de "Nube baja" (808, coro aah, silbidos, kalimba). Todos a −18 LUFS con la frase de prueba (los muy percusivos
   quedan más bajos para no pasar de −3 dBFS de pico). Los presets viven en `src/presets.py`.
 - Sin latencia. CPU: ver "Pruebas".
-- **Compatible con la 1.0**: los sliders 1–68 no cambiaron de número ni de significado (lo nuevo va del 69 al 108) y
+- **Compatible con la 1.0**: los sliders 1–68 no cambiaron de número ni de significado (lo nuevo va del 69 al 109) y
   todo lo nuevo viene apagado: los proyectos suenan idénticos, muestra por muestra (1.3: los 5 parches de "Nube baja"
   y los 119 presets de la 1.2 idénticos a la 1.2, con el azar sembrado; 5 presets percusivos bajaron de 0.6 a 2.2 dB
   porque con algunas fases del unísono llegaban a 0 dBFS).
@@ -127,9 +134,12 @@ mayúsculas**: `dlp` y `DLP` son la misma variable; `python3 tools/check_names.p
   diferencias de −101 a −139 dBFS); desde la 1.2 la biblioteca cambió de orden y de volumen a propósito.
 - `tools/level_presets.py`: empareja el volumen de la biblioteca (LUFS de cada preset renderizado, ajuste guardado en
   `src/preset_levels.json`; se corre después de `tests/run.sh preset`, reconstruye y se repite hasta que quede parejo).
-- `tests/ui_test.py`: 30 pruebas con el mouse (requiere `tests/reopen.sh`): iconos de onda, arrastrar y doble clic en
+- `tests/rueda.sh`: la rueda contra la 1.3.0 con el azar sembrado (sin rueda, con una rampa de CC1 y con CC1 fijo:
+  idéntico), posición puesta sin MIDI = el mismo CC1, guardar y reabrir, cargar un preset, y que el CC1 no cree
+  automatización.
+- `tests/ui_run.sh`: 36 pruebas con el mouse en un REAPER propio (no tocar la Mac mientras corre): iconos de onda, arrastrar y doble clic en
   perillas, arrastrar el punto del filtro, rueda, menús (modo, destino del LFO, presets con submenú), teclado en pantalla;
-  1.1: páginas SINTE / MOD, menús de fuente y destino de la matriz, cantidad, Env 3, curva RS5k, one-shot, ganancia.
+  1.1: páginas SINTE / MOD, menús de fuente y destino de la matriz, cantidad, Env 3, curva RS5k, one-shot, ganancia; 1.4: rueda de modulación (clic, arrastrar, doble clic, CC1, cambio de preset).
 - `tests/perf.lua`: CPU, varias versiones intercaladas (`tests/out/perf_fx.txt`), 3 rondas. Un núcleo, 8 voces
   sostenidas, 1.0 → 1.1: sierra simple 1.90 → 2.06 %, pad supersaw 13.9 → 14.1 %, peor caso 17.4 → 17.5 %; con Env 3 y
   las 6 ranuras de la matriz activas 4.6 %. 1.2 → 1.3 (otra máquina y carga): peor caso 20.2 → 20.2 % con lo nuevo

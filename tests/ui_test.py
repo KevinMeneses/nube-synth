@@ -1,4 +1,4 @@
-"""Pruebas de la interfaz con el mouse. Requiere la demo abierta (tests/reopen.sh) y la ventana del FX al frente."""
+"""Pruebas de la interfaz con el mouse. Lo corre tests/ui_run.sh (REAPER propio)."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from ui import *
@@ -9,8 +9,7 @@ def check(name, got, want):
     ok = (want(got) if callable(want) else got == want); fails += not ok
     print(f"{'OK ' if ok else 'MAL'} {name:46s} {got!r}")
 
-subprocess.run(["osascript", "-e", 'tell application "REAPER" to activate']); time.sleep(0.6)
-cc(f"c:{pt(700, 5)}")
+front(); cc(f"c:{pt(500, 5)}")
 check("arranca con el preset Pad Nube (unisono 7)", (num(param(11)), num(param(28))), (7.0, 2200.0))
 click(*WAVE1(3)); check("clic en el icono Pulso del osc 1", param(5), "Pulso")
 x, y = CUT; c0 = num(param(28)); drag(x, y, x, y - 40)
@@ -48,7 +47,14 @@ click(*CURVE_MOD); check("boton Curva (pagina MOD) -> Nube", param(94), "Nube")
 time.sleep(0.5); shot(f"{OUT}/ui_synth_mod.png")
 x, y = MOD_AMT(0); dclick(x, y); check("doble clic en la cantidad = 0", num(param(75)), 0.0)
 click(*PAGE_SINTE)
-lua("ui_stop.lua")
+# 1.4: rueda de modulacion
+cmd("set", 109, 0); click(*WHEEL(0.5)); check("clic a media altura de la rueda: ~50 %", num(param(109)), lambda v: 44 < v < 56)
+drag(*WHEEL(0.5), *WHEEL(1.2)); check("arrastrar la rueda hasta arriba = 100 %", num(param(109)), 100.0)
+dclick(*WHEEL(1)); check("doble clic en la rueda = 0", num(param(109)), 0.0)
+cmd("cc", 1, 64); time.sleep(0.3); check("CC1 = 64 mueve la rueda a 50.4 %", num(param(109)), lambda v: abs(v - 50.4) < 0.1)
+click(*NEXT); check("cambiar de preset no mueve la rueda", num(param(109)), lambda v: abs(v - 50.4) < 0.1)
+cmd("cc", 1, 0); time.sleep(0.3); check("CC1 = 0 la baja", num(param(109)), 0.0)
+cmd("stop")
 for _ in range(12):
     if num(param(68)) == 0: break
     time.sleep(0.5)
